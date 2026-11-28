@@ -40,7 +40,7 @@ function cost(scene: THREE.Scene, camera: THREE.Camera) {
   return { calls, shadow, total: calls + shadow, triangles: Math.round(triangles) };
 }
 
-// The default players (the rigged body), and the older capsule players the lab can still switch to.
+// The default players (the rigged body, with shirt badges), and the older capsule players the lab can still switch to.
 const world = createWorld(true);
 playerModel.rigged = false;
 const capsules = createWorld(true);
@@ -62,7 +62,7 @@ function busiest(w: World) {
 describe('3D performance budget', () => {
   it('stays within the draw-call and triangle budget for phones', () => {
     for (const c of busiest(world)) {
-      // Measured at 53 (+3 shirt-number plates and +2 for the marks on the grass in a browser; neither has a canvas in node).
+      // Measured at 57 with the shirt badges (+3 shirt-number plates and +2 for the marks on the grass in a browser; neither has a canvas in node).
       expect(c.total).toBeLessThan(147);
       expect(c.triangles).toBeLessThan(60000);
     }

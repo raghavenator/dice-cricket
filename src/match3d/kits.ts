@@ -2,6 +2,19 @@
 export interface Kits {
   batting: string;
   fielding: string;
+  /** Each side's crest (its own colour and short name), for the chest badges. */
+  crests?: { batting: Crest; fielding: Crest };
+}
+
+/** What a team crest is drawn from: the shield in the team's colour with its short name. */
+export interface Crest {
+  short: string;
+  color: string;
+}
+
+/** Kits for two teams, with their crests. */
+export function teamKits(bat: Crest, bowl: Crest): Kits {
+  return { ...kitsFor(bat.color, bowl.color), crests: { batting: { short: bat.short, color: bat.color }, fielding: { short: bowl.short, color: bowl.color } } };
 }
 
 export const DEFAULT_KITS: Kits = { batting: '#2e47b8', fielding: '#2b7a3e' };

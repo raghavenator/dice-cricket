@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { badgeGeometry } from './badges';
 import type { Kit } from './kit';
 import type { Player, PlayerLook } from './rig';
 
@@ -298,6 +299,13 @@ export function makeRiggedPlayer(kit: Kit, parent: THREE.Object3D, o: PlayerLook
     torso.add(numberPlate);
   }
 
+  if (o.badge) {
+    // Die and team crest on the chest; they ride on the torso like the number on the back.
+    const badges = new THREE.Mesh(badgeGeometry(kit), o.badge);
+    badges.name = 'badges';
+    torso.add(badges);
+  }
+
   parent.add(root);
   return { root, hips, torso, head, armL, armR, legL, legR, numberPlate };
 }
@@ -356,6 +364,13 @@ export function bakeRigged(kit: Kit, P: Player, sideMat: THREE.Material): THREE.
   };
   piece([SHIRT, PANTS], sideMat);
   piece([MISC], kit.memo('body:misc', () => kit.own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }))));
+  // The chest badges, frozen where the pose put them.
+  const badges = P.root.getObjectByName('badges') as THREE.Mesh | undefined;
+  if (badges) {
+    const g = badges.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toLocal, badges.matrixWorld));
+    out.add(new THREE.Mesh(kit.own(g), badges.material));
+  }
   P.root.removeFromParent();
   return out;
 }

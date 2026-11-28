@@ -43,6 +43,8 @@ export interface PlayerLook {
   pads?: boolean;
   gloves?: 'bat' | 'keeper';
   number?: boolean;
+  /** Chest badges (die and team crest), rigged players only: the side's badge material. */
+  badge?: THREE.Material;
 }
 
 export function makePlayer(kit: Kit, parent: THREE.Object3D, o: PlayerLook): Player {
@@ -132,8 +134,8 @@ export function makePlayer(kit: Kit, parent: THREE.Object3D, o: PlayerLook): Pla
 
 const plateGeo = (kit: Kit) => kit.memo('plate', () => kit.own(new THREE.PlaneGeometry(0.22, 0.22)));
 
-/** Show a shirt number (one texture per number and colour, shared). */
-export function setShirtNumber(kit: Kit, P: Player, n: number | null, color = '#f4d530') {
+/** Show a shirt number (one texture per number and colour, shared): white, with a dark edge so it reads on light shirts too. */
+export function setShirtNumber(kit: Kit, P: Player, n: number | null, color = '#ffffff') {
   if (!P.numberPlate) return;
   if (n == null) {
     P.numberPlate.visible = false;
@@ -144,8 +146,9 @@ export function setShirtNumber(kit: Kit, P: Player, n: number | null, color = '#
       g.font = 'bold 92px Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.lineWidth = 6;
-      g.strokeStyle = 'rgba(0,0,0,0.35)';
+      g.lineWidth = 9;
+      g.lineJoin = 'round';
+      g.strokeStyle = 'rgba(0,0,0,0.55)';
       g.strokeText(String(n), 64, 70);
       g.fillStyle = color;
       g.fillText(String(n), 64, 70);
@@ -154,6 +157,10 @@ export function setShirtNumber(kit: Kit, P: Player, n: number | null, color = '#
   const m = P.numberPlate.material as THREE.MeshStandardMaterial;
   if (m.map !== tex) {
     m.map = tex;
+    // A little glow from the number itself, so it stays bright when the player's back is in shade.
+    m.emissiveMap = tex;
+    m.emissive.set(0xffffff);
+    m.emissiveIntensity = 0.45;
     m.needsUpdate = true;
   }
   P.numberPlate.visible = tex !== null;

@@ -1,5 +1,5 @@
 import type { MatchState, Team } from '../engine/types';
-import { kitsFor, type Kits } from './kits';
+import { teamKits, type Kits } from './kits';
 import { outcomeOf } from './outcome';
 import { planDelivery, type DeliveryPlan } from './plan';
 import { seedFor } from './rng';
@@ -26,7 +26,7 @@ export function waitingFor(m: MatchState): { kits: Kits; numbers: Numbers } {
   const bat = teamById(m, inn.battingTeamId);
   const bowl = teamById(m, inn.bowlingTeamId);
   return {
-    kits: kitsFor(bat.color, bowl.color),
+    kits: teamKits(bat, bowl),
     numbers: { striker: inn.striker + 1, nonStriker: inn.nonStriker + 1, bowler: shirt(bowl, inn.bowlerId ?? undefined) },
   };
 }
@@ -60,6 +60,6 @@ export function deliveryFor(before: MatchState, after: MatchState, speed: Speed 
     plan,
     timeline: typeof speed === 'string' ? timeline(outcome.kind, speed) : fitTimeline(outcome.kind, speed.fitMs),
     numbers: { striker: shirt(bat, ball.batterId), nonStriker: shirt(bat, nonStrikerId), bowler: shirt(bowl, ball.bowlerId), fielder },
-    kits: kitsFor(bat.color, bowl.color),
+    kits: teamKits(bat, bowl),
   };
 }

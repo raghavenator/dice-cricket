@@ -4,6 +4,7 @@ import { FIELD_POSITIONS, HIT_ORIGIN, KEEPER_SPOT, fieldSpot } from '../field';
 import type { Kits } from '../kits';
 import { playerModel } from '../look';
 import { makeBat } from './bat';
+import { badgeMaterial, setBadgeCrest } from './badges';
 import { bakeRigged, makeRiggedPlayer } from './body';
 import { addMesh, type Kit } from './kit';
 import { P_KEEPER, P_READY, P_UMPIRE } from './poses';
@@ -91,8 +92,10 @@ export function buildCast(kit: Kit, scene: THREE.Scene): Cast {
   const rigged = playerModel.rigged;
   const makePlayer = rigged ? makeRiggedPlayer : makeCapsulePlayer;
   const s = sideMats(kit);
-  const field = { shirt: s.fieldShirt, pants: s.fieldPants, headColor: 0x1e5a2e };
-  const bat = { shirt: s.batShirt, pants: s.batPants, headColor: 0x1d2a6e };
+  // Shirt badges (rigged players only): each side wears its own team's crest.
+  const badges = rigged && playerModel.badges;
+  const field = { shirt: s.fieldShirt, pants: s.fieldPants, headColor: 0x1e5a2e, badge: badges ? badgeMaterial(kit, 'field') : undefined };
+  const bat = { shirt: s.batShirt, pants: s.batPants, headColor: 0x1d2a6e, badge: badges ? badgeMaterial(kit, 'bat') : undefined };
 
   const bowler = makePlayer(kit, scene, { ...field, skin: 0x8d5a3b, head: 'hair', headColor: 0x1b1410, number: true });
   const umpire = makePlayer(kit, scene, { shirt: kit.mat('ump:shirt', 0xb6cfe6), pants: kit.mat('ump:pants', 0x6e6250), shoe: 0x2a2a2a, skin: 0xa8714d, head: 'umpire', headColor: 0xf5f5f0 });
@@ -140,6 +143,10 @@ export function dressCast(kit: Kit, c: Cast, kits: Kits, n: Numbers) {
   s.batPants.color.copy(darker(kits.batting, 0.82));
   s.fieldShirt.color.set(kits.fielding);
   s.fieldPants.color.copy(darker(kits.fielding, 0.82));
+  if (playerModel.rigged && playerModel.badges) {
+    setBadgeCrest(kit, 'bat', kits.crests?.batting);
+    setBadgeCrest(kit, 'field', kits.crests?.fielding);
+  }
   setShirtNumber(kit, c.striker, n.striker ?? null);
   setShirtNumber(kit, c.nonStriker, n.nonStriker ?? null);
   setShirtNumber(kit, c.bowler, n.bowler ?? null);

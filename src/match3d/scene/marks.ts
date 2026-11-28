@@ -16,7 +16,7 @@ const TITLE_H = 160;
 const STRETCH = 1.9;
 
 /** A die like the dice emoji: top, front and right faces showing, with the red one on top. */
-function drawDie(g: CanvasRenderingContext2D, w: number) {
+export function drawDie(g: CanvasRenderingContext2D, w: number) {
   const s = w * 0.56; // front face size
   const d = w * 0.24; // depth of the top and side faces
   const x0 = w * 0.08;
@@ -64,7 +64,7 @@ function drawDie(g: CanvasRenderingContext2D, w: number) {
 }
 
 /** "DICE CRICKET" as on the home screen: chunky white letters with a dark green outline, the I's in red. */
-function drawTitle(g: CanvasRenderingContext2D, w: number, h: number) {
+export function drawTitle(g: CanvasRenderingContext2D, w: number, h: number) {
   g.clearRect(0, 0, w, h);
   const size = h * 0.72;
   g.font = `${size}px 'Russo One', system-ui, sans-serif`;
