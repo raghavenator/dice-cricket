@@ -225,16 +225,9 @@ h3 { font-size: 1.05rem; }
   font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0; text-transform: none;
   color: rgba(242, 247, 241, 0.75); text-shadow: none;
 }
-.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 18px; }
-.mode {
-  display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 20px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; cursor: pointer; box-shadow: var(--shadow);
-  transition: transform 0.12s, border-color 0.12s;
-}
-.mode:hover { transform: translateY(-2px); border-color: var(--accent); }
-.mode-icon { font-size: 2rem; }
-.mode-title { font-weight: 800; font-size: 1.15rem; }
-.mode-desc { color: var(--muted); font-size: 0.9em; }
+/* Sub-menus (Local Sim) use the home menu with a smaller title and a quieter way back. */
+.title-logo-sub { font-size: clamp(2rem, 7vw, 3.4rem); }
+.home-menu .title-back { margin-top: 8px; font-size: 0.95rem; opacity: 0.85; }
 .resume {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%;
   padding: 14px 18px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface); cursor: pointer; text-align: left;

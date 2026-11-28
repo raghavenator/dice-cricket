@@ -92,6 +92,28 @@
 .on-title-logo { font-size: clamp(2rem, 7vw, 3.4rem); }
 .title-item:disabled { opacity: 0.4; cursor: not-allowed; }
 .title-item:disabled:hover { background: transparent; }
+/* With the home screen's game-style menu (styles.css .home-menu): items slide in one after another,
+   in page order, and a disabled item stays still on its panel. */
+.on-title .home-menu > * { animation: menu-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; }
+.on-title .home-menu > :nth-child(1) { --i: 0; } .on-title .home-menu > :nth-child(2) { --i: 1; }
+.on-title .home-menu > :nth-child(3) { --i: 2; } .on-title .home-menu > :nth-child(4) { --i: 3; }
+.on-title .home-menu > :nth-child(5) { --i: 4; } .on-title .home-menu > :nth-child(6) { --i: 5; }
+.on-title .home-menu > :nth-child(7) { --i: 6; } .on-title .home-menu > :nth-child(n + 8) { --i: 7; }
+.on-title .home-menu > *:not(.title-featured) { animation-delay: calc(200ms + var(--i, 0) * 70ms); }
+.on-title .home-menu > .title-featured {
+  animation: menu-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards, featured-glow 2.4s ease-in-out infinite;
+  animation-delay: calc(200ms + var(--i, 0) * 70ms), 1s;
+}
+.on-title .home-menu > p { animation: none; }
+.home-menu .title-item:disabled:hover, .home-menu .title-item:disabled:focus-visible { transform: none; background: rgba(0, 0, 0, 0.22); border-color: rgba(255, 255, 255, 0.45); }
+.home-menu .title-item:disabled::before, .home-menu .title-item:disabled::after { display: none; }
+.home-menu .title-featured:disabled:hover { background: linear-gradient(180deg, #ec4048 0%, #c41f29 55%, #9c141c 100%); }
+.on-title .home-menu > .title-featured:disabled { animation: menu-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; animation-delay: calc(200ms + var(--i, 0) * 70ms); }
+.home-menu .title-featured:disabled .title-shine { display: none; }
+.home-menu .on-name-input { width: min(290px, 100%); border-radius: 10px; }
+.home-menu .on-join-row .on-join-go { width: auto; padding: 8px 16px; }
+.home-menu .on-join-row .on-join-go::before, .home-menu .on-join-row .on-join-go::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .on-title .home-menu > *, .on-title .home-menu > .title-featured { animation: none; } }
 a.title-item { box-sizing: border-box; }
 .on-back { font-size: 0.95rem; opacity: 0.8; margin-top: 8px; }
 .on-name-input {
@@ -101,7 +123,7 @@ a.title-item { box-sizing: border-box; }
 }
 .on-name-input::placeholder { color: rgba(242, 247, 241, 0.55); }
 .on-name-input:focus { outline: none; border-color: var(--accent); background: rgba(0, 0, 0, 0.4); }
-.on-join-row { display: flex; gap: 6px; width: min(340px, 100%); align-items: center; margin: 2px 0 6px; }
+.on-join-row { display: flex; gap: 6px; width: min(290px, 100%); align-items: center; margin: 2px 0 6px; }
 .on-join-row .on-name-input { flex: 1; min-width: 0; margin: 0; }
 .on-join-row .on-join-go { width: auto; }
 .on-open-list { width: min(520px, 100%); margin: 0 0 12px; text-align: left; }

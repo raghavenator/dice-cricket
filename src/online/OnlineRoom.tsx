@@ -183,7 +183,7 @@ function QuickSearching({ view }: { view: RoomView }) {
       <p className="on-hint" role="status">
         {found ? 'Starting…' : <>Searching… {elapsed(now - since)}</>}
       </p>
-      <nav className="title-menu" aria-label="Quick match">
+      <nav className="title-menu home-menu" aria-label="Quick match">
         {!found && <button className="title-item" onClick={cancel}>Cancel</button>}
       </nav>
     </div>

@@ -77,7 +77,7 @@ export function MenuPage({ title, note, children }: { title: string; note?: Reac
         <h1 className="title-logo on-title-logo">{title}</h1>
         {note && <p className="title-tagline">{note}</p>}
       </header>
-      <nav className="title-menu" aria-label={title} onKeyDown={moveFocus}>
+      <nav className="title-menu home-menu" aria-label={title} onKeyDown={moveFocus}>
         {children}
       </nav>
     </div>
@@ -167,13 +167,14 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
       ))}
       <NameInput value={name} onChange={setName} />
       <button
-        className="title-item"
+        className="title-item title-featured"
         disabled={nameBad}
         onClick={() => {
           named();
           goQuick();
         }}
       >
+        <span className="title-shine" aria-hidden />
         Quick Match
       </button>
       <button
