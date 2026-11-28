@@ -40,14 +40,14 @@ function cost(scene: THREE.Scene, camera: THREE.Camera) {
   return { calls, shadow, total: calls + shadow, triangles: Math.round(triangles) };
 }
 
+// The default players (the rigged body), and the older capsule players the lab can still switch to.
 const world = createWorld(true);
-// The rigged players on trial in the lab (look.ts), built once with the switch on.
-playerModel.rigged = true;
-const rigged = createWorld(true);
 playerModel.rigged = false;
+const capsules = createWorld(true);
+playerModel.rigged = true;
 afterAll(() => {
   world.dispose();
-  rigged.dispose();
+  capsules.dispose();
 });
 
 /** Cost at the busiest moments: broadcast camera before contact, everyone in shot, on a portrait phone and a wide screen. */
@@ -62,17 +62,18 @@ function busiest(w: World) {
 describe('3D performance budget', () => {
   it('stays within the draw-call and triangle budget for phones', () => {
     for (const c of busiest(world)) {
-      // Measured at 145 (+3 shirt-number plates in a browser, which have no texture in node).
+      // Measured at 53 (+3 shirt-number plates in a browser, which have no texture in node).
       expect(c.total).toBeLessThan(147);
       expect(c.triangles).toBeLessThan(60000);
     }
   });
 
-  it('the rigged players stay within it too, with fewer draw calls than the capsule players', () => {
-    const capsule = busiest(world);
-    busiest(rigged).forEach((c, i) => {
+  it('the capsule players stay within it too, with more draw calls than the rigged players', () => {
+    const rigged = busiest(world);
+    busiest(capsules).forEach((c, i) => {
+      // Measured at 145.
       expect(c.total).toBeLessThan(147);
-      expect(c.total).toBeLessThan(capsule[i].total);
+      expect(c.total).toBeGreaterThan(rigged[i].total);
       expect(c.triangles).toBeLessThan(60000);
     });
   });

@@ -87,7 +87,7 @@ function bake(kit: Kit, P: Player, sideMat: THREE.Material, sideMats: Set<THREE.
 }
 
 export function buildCast(kit: Kit, scene: THREE.Scene): Cast {
-  // The rigged body is on trial in the lab only (see look.ts); matches build the capsule players.
+  // The rigged body by default; the lab can switch back to the capsule players to compare (see look.ts).
   const rigged = playerModel.rigged;
   const makePlayer = rigged ? makeRiggedPlayer : makeCapsulePlayer;
   const s = sideMats(kit);

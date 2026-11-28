@@ -14,6 +14,7 @@ import { MatchStage, usePrefersReducedMotion } from '../components/MatchStage';
 import { GameplayPager, useMedia, type PagerSection } from '../components/GameplayPager';
 import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { offlineFinal } from '../components/stageFinal';
+import { firstInningsLine } from '../components/inningsBreak';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
 import type { Speed } from '../match3d/timing';
@@ -75,6 +76,17 @@ export function MatchScreen() {
   // Once the last ball's clip has had its moment, put the result over the field.
   const ended = !!m?.result && phase === 'idle';
   const [showFinal, setShowFinal] = useState(false);
+  // Between innings (before the second innings' first ball), say what the first innings made, after the same pause.
+  const atBreak = !!m && m.innings.length === 2 && m.innings[1].balls.length === 0 && !m.result && phase === 'idle';
+  const [showBreak, setShowBreak] = useState(false);
+  useEffect(() => {
+    if (!atBreak) {
+      setShowBreak(false);
+      return;
+    }
+    const t = window.setTimeout(() => setShowBreak(true), 1200);
+    return () => window.clearTimeout(t);
+  }, [atBreak]);
   useEffect(() => {
     if (!ended) {
       setShowFinal(false);
@@ -389,6 +401,13 @@ export function MatchScreen() {
         idleNumbers={waiting.numbers}
         onSkip={skipBall}
       >
+        {showBreak && !final && (
+          // Offline you play both sides, so it is always the team's name.
+          <div className="stage-final stage-final-break" role="status">
+            <span className="stage-final-title stage-final-long">{firstInningsLine(getTeam(m, m.innings[0].battingTeamId).name, m.innings[0].runs)}</span>
+            {m.innings[1].target !== null && <span className="stage-final-margin">Target {m.innings[1].target}</span>}
+          </div>
+        )}
         {final && (
           <div className={`stage-final stage-final-${final.tone}`} role="status">
             <span className="stage-final-title stage-final-long">{final.title}</span>

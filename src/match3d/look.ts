@@ -1,5 +1,5 @@
 /**
- * Which player model the 3D clips build. On trial: the low-poly rigged body (scene/body.ts) is only switched on
- * from the lab page, so matches keep the capsule players until it is approved.
+ * Which player model the 3D clips build: the low-poly rigged body (scene/body.ts) by default, or the older
+ * capsule players (rig.ts makePlayer), which the lab can still switch back to for comparison.
  */
-export const playerModel = { rigged: false };
+export const playerModel = { rigged: true };
