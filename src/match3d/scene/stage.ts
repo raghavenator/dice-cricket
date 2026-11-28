@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOUNDARY_R, STUMPS_Z } from '../field';
+import { fieldLook } from '../look';
 import { addMesh, canvasTexture, texRand, type Kit } from './kit';
+import { paintDieMarks } from './marks';
 
 export const SKY = 0xbcd4ea;
 
@@ -68,6 +70,9 @@ export function buildStage(kit: Kit, scene: THREE.Scene, mobile: boolean): Stage
     kit.own(new THREE.MeshStandardMaterial({ map: pitchTex, color: pitchTex ? 0xffffff : 0xcdb58b, roughness: 0.95 })),
     [0, 0.01, 0], [1, 1, 1], [-Math.PI / 2, 0, 0], false);
   pitch.receiveShadow = true;
+
+  // Dice and the title painted on the grass (see look.ts).
+  if (fieldLook.dieMarks) paintDieMarks(kit, scene);
 
   // Creases: all 14 lines merged into one mesh (one draw call).
   const lines: THREE.BufferGeometry[] = [];

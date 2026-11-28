@@ -3,3 +3,9 @@
  * capsule players (rig.ts makePlayer), which the lab can still switch back to for comparison.
  */
 export const playerModel = { rigged: true };
+
+/**
+ * Painted marks on the grass, like a ground's sponsor logos: dice behind the keeper and on the off side, and
+ * "DICE CRICKET" on the leg side (scene/marks.ts). The lab can switch them off to compare.
+ */
+export const fieldLook = { dieMarks: true };

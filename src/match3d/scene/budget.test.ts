@@ -62,7 +62,7 @@ function busiest(w: World) {
 describe('3D performance budget', () => {
   it('stays within the draw-call and triangle budget for phones', () => {
     for (const c of busiest(world)) {
-      // Measured at 53 (+3 shirt-number plates in a browser, which have no texture in node).
+      // Measured at 53 (+3 shirt-number plates and +2 for the marks on the grass in a browser; neither has a canvas in node).
       expect(c.total).toBeLessThan(147);
       expect(c.triangles).toBeLessThan(60000);
     }
@@ -71,7 +71,7 @@ describe('3D performance budget', () => {
   it('the capsule players stay within it too, with more draw calls than the rigged players', () => {
     const rigged = busiest(world);
     busiest(capsules).forEach((c, i) => {
-      // Measured at 145.
+      // Measured at 145 (+5 in a browser, as above).
       expect(c.total).toBeLessThan(147);
       expect(c.total).toBeGreaterThan(rigged[i].total);
       expect(c.triangles).toBeLessThan(60000);
