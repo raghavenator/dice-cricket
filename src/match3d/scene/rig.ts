@@ -8,21 +8,22 @@ import { addMesh, canvasTexture, type Kit } from './kit';
  */
 export type Pose = Record<string, number>;
 
+/** Joints are groups in the capsule rig and bones in the rigged body (body.ts); poses only need Object3D. */
 export interface Limb {
-  sh: THREE.Group;
-  el: THREE.Group;
-  hand: THREE.Group;
+  sh: THREE.Object3D;
+  el: THREE.Object3D;
+  hand: THREE.Object3D;
 }
 export interface Leg {
-  hp: THREE.Group;
-  kn: THREE.Group;
-  ft: THREE.Group;
+  hp: THREE.Object3D;
+  kn: THREE.Object3D;
+  ft: THREE.Object3D;
 }
 export interface Player {
   root: THREE.Group;
-  hips: THREE.Group;
-  torso: THREE.Group;
-  head: THREE.Group;
+  hips: THREE.Object3D;
+  torso: THREE.Object3D;
+  head: THREE.Object3D;
   armL: Limb;
   armR: Limb;
   legL: Leg;

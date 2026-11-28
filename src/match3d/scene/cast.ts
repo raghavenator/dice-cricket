@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FIELD_POSITIONS, HIT_ORIGIN, KEEPER_SPOT, fieldSpot } from '../field';
 import type { Kits } from '../kits';
+import { playerModel } from '../look';
 import { makeBat } from './bat';
+import { bakeRigged, makeRiggedPlayer } from './body';
 import { addMesh, type Kit } from './kit';
 import { P_KEEPER, P_READY, P_UMPIRE } from './poses';
-import { applyPose, makePlayer, setShirtNumber, type Player } from './rig';
+import { applyPose, makePlayer as makeCapsulePlayer, setShirtNumber, type Player } from './rig';
 
 /** Shirt numbers shown on backs (batting-order position + 1). */
 export interface Numbers {
@@ -85,6 +87,9 @@ function bake(kit: Kit, P: Player, sideMat: THREE.Material, sideMats: Set<THREE.
 }
 
 export function buildCast(kit: Kit, scene: THREE.Scene): Cast {
+  // The rigged body is on trial in the lab only (see look.ts); matches build the capsule players.
+  const rigged = playerModel.rigged;
+  const makePlayer = rigged ? makeRiggedPlayer : makeCapsulePlayer;
   const s = sideMats(kit);
   const field = { shirt: s.fieldShirt, pants: s.fieldPants, headColor: 0x1e5a2e };
   const bat = { shirt: s.batShirt, pants: s.batPants, headColor: 0x1d2a6e };
@@ -106,7 +111,7 @@ export function buildCast(kit: Kit, scene: THREE.Scene): Cast {
   const lite = FIELD_POSITIONS.map((f, i) => {
     const P = makePlayer(kit, scene, { ...field, skin: skins[i % skins.length], head: i % 3 ? 'cap' : 'hair', headColor: i % 3 ? 0x1e5a2e : 0x1b1410 });
     applyPose(P, P_READY);
-    const g = bake(kit, P, s.fieldShirt, new Set([s.fieldShirt, s.fieldPants]));
+    const g = rigged ? bakeRigged(kit, P, s.fieldShirt) : bake(kit, P, s.fieldShirt, new Set([s.fieldShirt, s.fieldPants]));
     const spot = fieldSpot(f);
     g.position.set(spot.x, 0, spot.z);
     g.rotation.y = Math.atan2(HIT_ORIGIN.x - spot.x, HIT_ORIGIN.z - spot.z);

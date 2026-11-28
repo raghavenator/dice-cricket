@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import { MatchStage, usePrefersReducedMotion, type StageDelivery } from '../components/MatchStage';
 import { DEFAULT_KITS, kitsFor } from './kits';
+import { playerModel } from './look';
 import type { ClipKind, Outcome } from './outcome';
 import { planDelivery } from './plan';
 import type { StageInfo } from './scene/engine';
@@ -29,6 +30,9 @@ function Lab() {
   const [seed, setSeed] = useState(1);
   const [speed, setSpeed] = useState<Speed>(reduced ? 'reduced' : 'normal');
   const [teamKits, setTeamKits] = useState(true);
+  // On trial: the low-poly rigged players. Changing it rebuilds the stage (the key below).
+  const [rigged, setRigged] = useState(() => new URLSearchParams(location.search).has('rigged'));
+  playerModel.rigged = rigged;
   const [d, setD] = useState<StageDelivery | null>(null);
   const [info, setInfo] = useState<StageInfo | null>(null);
   const kits = teamKits ? kitsFor('#c0392b', '#f1c40f') : DEFAULT_KITS;
@@ -41,7 +45,7 @@ function Lab() {
   return (
     <div className="screen" style={{ maxWidth: 1100 }}>
       <h2>3D clip lab</h2>
-      <MatchStage delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
+      <MatchStage key={rigged ? 'rigged' : 'capsule'} delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
       <div className="sim-row" style={{ marginTop: 10 }}>
         {CASES.map((c) => (
           <button key={c.label} className="btn btn-sm" onClick={() => play(c.o)}>{c.label}</button>
@@ -53,6 +57,7 @@ function Lab() {
         <label className="small">Speed{' '}
           <select value={speed} onChange={(e) => setSpeed(e.target.value as Speed)}>{SPEEDS.map((s) => <option key={s}>{s}</option>)}</select>
         </label>
+        <label className="small"><input type="checkbox" checked={rigged} onChange={(e) => setRigged(e.target.checked)} /> Rigged players (trial)</label>
         <label className="small"><input type="checkbox" checked={teamKits} onChange={(e) => setTeamKits(e.target.checked)} /> Team kits (red v yellow)</label>
         {d && <span className="small muted">result at {d.timeline.resultAt} ms · {d.plan.label.text} {d.plan.label.sub ?? ''}</span>}
         {info && <span className="small muted">{info.fps} fps · {info.calls} draw calls · {Math.round(info.triangles / 1000)}k triangles</span>}

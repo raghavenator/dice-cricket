@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DEFAULT_KITS } from '../kits';
+import { playerModel } from '../look';
 import { planDelivery } from '../plan';
 import { CLIP } from '../timing';
-import { createWorld } from './world';
+import { createWorld, type World } from './world';
 
 /**
- * Per-frame cost as the renderer sees it: one draw call per visible mesh inside the camera's view, plus one per
+ * Per-frame cost as the renderer sees it: one draw call per visible mesh (per material group) inside the camera's view, plus one per
  * shadow-casting mesh inside the sun's shadow camera (three.js culls the rest of both passes).
  */
 function cost(scene: THREE.Scene, camera: THREE.Camera) {
@@ -27,29 +28,52 @@ function cost(scene: THREE.Scene, camera: THREE.Camera) {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     const inView = !m.frustumCulled || view.intersectsObject(m);
+    // A mesh with several materials draws once per material group.
+    const draws = Array.isArray(m.material) ? m.geometry.groups.length : 1;
     if (inView) {
-      calls++;
+      calls += draws;
       const g = m.geometry;
       triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
     }
-    if (m.castShadow && shadowView.intersectsObject(m)) shadow++;
+    if (m.castShadow && shadowView.intersectsObject(m)) shadow += draws;
   });
   return { calls, shadow, total: calls + shadow, triangles: Math.round(triangles) };
 }
 
 const world = createWorld(true);
-afterAll(() => world.dispose());
+// The rigged players on trial in the lab (look.ts), built once with the switch on.
+playerModel.rigged = true;
+const rigged = createWorld(true);
+playerModel.rigged = false;
+afterAll(() => {
+  world.dispose();
+  rigged.dispose();
+});
+
+/** Cost at the busiest moments: broadcast camera before contact, everyone in shot, on a portrait phone and a wide screen. */
+function busiest(w: World) {
+  return ([[CLIP.release, 0.46], [CLIP.release, 16 / 9], [CLIP.contact + 0.6, 0.46]] as const).map(([t, aspect]) => {
+    w.setDelivery(planDelivery({ kind: 'caught', runs: 0, check: true, cAndB: false }, 3), DEFAULT_KITS, { striker: 4, nonStriker: 7, bowler: 10, fielder: 3 });
+    w.update(t, aspect);
+    return cost(w.scene, w.camera);
+  });
+}
 
 describe('3D performance budget', () => {
   it('stays within the draw-call and triangle budget for phones', () => {
-    // The busiest moment: broadcast camera before contact, everyone in shot, on a portrait phone.
-    for (const [t, aspect] of [[CLIP.release, 0.46], [CLIP.release, 16 / 9], [CLIP.contact + 0.6, 0.46]] as const) {
-      world.setDelivery(planDelivery({ kind: 'caught', runs: 0, check: true, cAndB: false }, 3), DEFAULT_KITS, { striker: 4, nonStriker: 7, bowler: 10, fielder: 3 });
-      world.update(t, aspect);
-      const c = cost(world.scene, world.camera);
+    for (const c of busiest(world)) {
       // Measured at 145 (+3 shirt-number plates in a browser, which have no texture in node).
       expect(c.total).toBeLessThan(147);
       expect(c.triangles).toBeLessThan(60000);
     }
+  });
+
+  it('the rigged players stay within it too, with fewer draw calls than the capsule players', () => {
+    const capsule = busiest(world);
+    busiest(rigged).forEach((c, i) => {
+      expect(c.total).toBeLessThan(147);
+      expect(c.total).toBeLessThan(capsule[i].total);
+      expect(c.triangles).toBeLessThan(60000);
+    });
   });
 });
