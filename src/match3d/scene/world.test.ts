@@ -35,6 +35,19 @@ describe('3D world', () => {
       }
   });
 
+  it("never spins the bowler's arm back round after the follow-through", () => {
+    // The delivery winds the arm through a full circle; after it, the arm must move the short way to every pose.
+    for (const kind of KINDS)
+      for (const cAndB of kind === 'caught' ? [false, true] : [false]) {
+        world.setDelivery(planDelivery(out(kind, cAndB), 3), DEFAULT_KITS, {});
+        const end = RESULT[kind] + HOLD;
+        for (let t = CLIP.release + 0.15; t <= end; t += 1 / 60) {
+          world.update(t, 16 / 9);
+          expect(Math.abs(world.cast.bowler.armR.sh.rotation.x)).toBeLessThanOrEqual(Math.PI);
+        }
+      }
+  });
+
   it('meets the bat at contact, hits the stumps when bowled and the pad when lbw', () => {
     world.setDelivery(planDelivery(out('ground'), 5), DEFAULT_KITS, {});
     world.update(CLIP.contact, 1.6);

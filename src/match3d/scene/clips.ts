@@ -26,6 +26,12 @@ const OLD_START = 1.1;
 const oldTime = (t: number) =>
   t < CLIP.release ? OLD_START + (t * (OLD_RELEASE - OLD_START)) / CLIP.release : OLD_RELEASE + (t - CLIP.release);
 const BZ0 = 18.5;
+/**
+ * The follow-through with the bowling arm's angle taken back by a full turn (2π + 0.4 is the same as 0.4).
+ * The delivery winds the arm through a whole circle; everything after it blends from here, so the arm moves
+ * the short way instead of spinning back through that circle.
+ */
+const P_FOLLOW_ON: Pose = { ...P_FOLLOW, shRX: P_FOLLOW.shRX - 2 * Math.PI };
 
 function bowlerAt(P: Player, plan: DeliveryPlan | null, t: number) {
   const T = oldTime(t);
@@ -51,7 +57,7 @@ function bowlerAt(P: Player, plan: DeliveryPlan | null, t: number) {
     z = 9.6 - 3.0 * e;
     x = -0.75 - 1.4 * e;
     ry = Math.PI + 0.44 * smooth(clamp01(u * 3));
-    pose = lerpPose(P_FOLLOW, runPose(3.3 * e * STRIDE, 1 - u), smooth(clamp01(u * 4)));
+    pose = lerpPose(P_FOLLOW_ON, runPose(3.3 * e * STRIDE, 1 - u), smooth(clamp01(u * 4)));
   }
   if (plan) {
     const after = t - C;
