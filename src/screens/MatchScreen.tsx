@@ -436,8 +436,16 @@ export function MatchScreen() {
             <div className="play-row">
               {!wide && dice}
               {rollButton}
-              <button className={`btn ${auto ? 'btn-on' : ''}`} onClick={toggleAuto} title="A" aria-pressed={auto}>
-                {auto ? '⏸' : '▶'}{wide ? (auto ? ' Stop auto' : ' Auto-roll') : ''}
+              {/* Off: a gold button that glows and shines to invite a tap. On: plain, so it does not distract from play. */}
+              <button className={`btn ${auto ? 'btn-on' : 'play-auto'}`} onClick={toggleAuto} title="A" aria-pressed={auto}>
+                {auto ? (
+                  <>⏸{wide ? ' Stop auto' : ''}</>
+                ) : (
+                  <>
+                    <span className="play-auto-shine" aria-hidden />
+                    <span className="play-auto-icon" aria-hidden>▶</span> {wide ? 'Auto-roll' : 'Auto'}
+                  </>
+                )}
               </button>
             </div>
             {wide ? more : (
