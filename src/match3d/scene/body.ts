@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { badgeGeometry } from './badges';
 import type { Kit } from './kit';
+import { playerModel } from '../look';
 import type { Player, PlayerLook } from './rig';
 
 /**
@@ -18,6 +19,9 @@ const TORSO_Y = HIP_Y + 0.07;
 const NECK_Y = TORSO_Y + 0.56;
 const HEAD_Y = NECK_Y + 0.07;
 const SH_X = 0.22;
+/** The lean build's shoulder joints sit further out, on its squarer shoulders. */
+const SH_X_LEAN = 0.245;
+const shoulderX = () => (playerModel.lean ? SH_X_LEAN : SH_X);
 const SH_Y = TORSO_Y + 0.5;
 const EL_Y = SH_Y - 0.3;
 const HAND_Y = EL_Y - 0.29;
@@ -75,22 +79,25 @@ function tube(profile: [number, number][], x: number, z: number, sx = 1, sz = 1,
 /** The trouser leg's profile, hip to ankle: [height, radius]. */
 const LEG: [number, number][] = [[HP_Y + 0.06, 0.02], [HP_Y + 0.04, 0.075], [HP_Y - 0.01, 0.09], [HP_Y - 0.15, 0.085], [KN_Y + 0.15, 0.068],
   [KN_Y + 0.04, 0.06], [KN_Y - 0.03, 0.06], [KN_Y - 0.15, 0.058], [FT_Y + 0.15, 0.047], [FT_Y + 0.06, 0.046], [FT_Y + 0.03, 0.02]];
+/** Slimmer at the top of the thigh, for the lean build. */
+const LEG_SLIM: [number, number][] = [[HP_Y + 0.05, 0.02], [HP_Y + 0.035, 0.06], [HP_Y - 0.02, 0.068], [HP_Y - 0.15, 0.066], [KN_Y + 0.15, 0.061],
+  ...LEG.slice(5)];
 const LEG_Z = 1.05;
-/** The leg's radius at height y. */
-function legRadius(y: number): number {
-  for (let i = 0; i < LEG.length - 1; i++) {
-    const [y0, r0] = LEG[i];
-    const [y1, r1] = LEG[i + 1];
+/** A leg profile's radius at height y. */
+function legRadius(leg: [number, number][], y: number): number {
+  for (let i = 0; i < leg.length - 1; i++) {
+    const [y0, r0] = leg[i];
+    const [y1, r1] = leg[i + 1];
     if (y <= y0 && y >= y1) return r0 + ((y - y0) / (y1 - y0)) * (r1 - r0);
   }
-  return LEG[LEG.length - 1][1];
+  return leg[leg.length - 1][1];
 }
 
 /**
  * A batting pad: a shell standing just off the front and sides of the shin, from above the knee to the ankle,
  * open at the back so the leg shows there. Vertical ridges like a real pad's bolsters.
  */
-function padShell(x: number): THREE.BufferGeometry {
+function padShell(x: number, leg: [number, number][]): THREE.BufferGeometry {
   const ARC = 1.75; // radians either side of the front, a little past the sides
   const cols = 12;
   const pos: number[] = [];
@@ -101,7 +108,7 @@ function padShell(x: number): THREE.BufferGeometry {
   for (const y of ys) {
     for (let i = 0; i <= cols; i++) {
       const a = -ARC + (2 * ARC * i) / cols;
-      const r = legRadius(y) + 0.022 + 0.005 * Math.max(0, Math.cos(a * 3.5));
+      const r = legRadius(leg, y) + 0.022 + 0.005 * Math.max(0, Math.cos(a * 3.5));
       pos.push(x + Math.sin(a) * r, y, Math.cos(a) * r * LEG_Z * 1.12);
     }
   }
@@ -145,12 +152,22 @@ function build(kit: Kit, o: PlayerLook): THREE.BufferGeometry {
   const add = (geo: THREE.BufferGeometry, mat: number, color: THREE.Color, weigh: Weigh) => parts.push({ geo, mat, color, weigh });
 
   // ---- torso, collar, trousers top, belt ----
-  add(tube([[0.93, 0.125], [1.0, 0.13], [1.1, 0.135], [1.22, 0.152], [1.33, 0.168], [1.44, 0.172], [1.52, 0.152], [1.57, 0.1], [1.6, 0.04]], 0, 0, 1.26, 0.8, 14),
-    SHIRT, white, (p) => [B.hips, B.torso, ramp(p.y, 0.97, 1.08)]);
+  const slim = playerModel.lean;
+  if (slim) {
+    // Shirt worn untucked: it hangs straight down over the hips, just wider than the trousers there.
+    // Squarer shoulders reaching out over the shoulder joints, so the sleeves sit on them rather than in the chest.
+    add(tube([[0.9, 0.112], [0.93, 0.122], [1.0, 0.128], [1.1, 0.135], [1.22, 0.152], [1.33, 0.168], [1.44, 0.176], [1.5, 0.172],
+      [1.545, 0.15], [1.575, 0.1], [1.6, 0.04]], 0, 0, 1.32, 0.78, 14), SHIRT, white, (p) => [B.hips, B.torso, ramp(p.y, 0.97, 1.08)]);
+    // A slim trouser top: straight down from under the shirt to between the thighs, with no bowl below them.
+    add(tube([[1.0, 0.105], [0.94, 0.116], [0.89, 0.108], [0.86, 0.075], [0.85, 0.02]], 0, 0, 1.1, 0.74, 14), PANTS, white, rigid(B.hips));
+  } else {
+    add(tube([[0.93, 0.125], [1.0, 0.13], [1.1, 0.135], [1.22, 0.152], [1.33, 0.168], [1.44, 0.172], [1.52, 0.152], [1.57, 0.1], [1.6, 0.04]], 0, 0, 1.26, 0.8, 14),
+      SHIRT, white, (p) => [B.hips, B.torso, ramp(p.y, 0.97, 1.08)]);
+    add(tube([[1.08, 0.125], [1.06, 0.146], [0.98, 0.155], [0.9, 0.155], [0.84, 0.14], [0.8, 0.08]], 0, 0, 1.2, 0.9, 14),
+      PANTS, white, rigid(B.hips));
+    add(tube([[1.06, 0.149], [1.035, 0.155]], 0, 0, 1.2, 0.9, 14), MISC, c(0x2a2a2a), rigid(B.hips));
+  }
   add(tube([[1.6, 0.068], [1.545, 0.085], [1.53, 0.07]], 0, -0.004, 1.12, 1), SHIRT, white, rigid(B.torso));
-  add(tube([[1.08, 0.125], [1.06, 0.146], [0.98, 0.155], [0.9, 0.155], [0.84, 0.14], [0.8, 0.08]], 0, 0, 1.2, 0.9, 14),
-    PANTS, white, rigid(B.hips));
-  add(tube([[1.06, 0.149], [1.035, 0.155]], 0, 0, 1.2, 0.9, 14), MISC, c(0x2a2a2a), rigid(B.hips));
 
   // ---- neck and head ----
   add(tube([[1.56, 0.052], [1.64, 0.048], [1.7, 0.045]], 0, 0.005), MISC, skin, (p) => [B.torso, B.head, ramp(p.y, 1.6, 1.68)]);
@@ -179,7 +196,7 @@ function build(kit: Kit, o: PlayerLook): THREE.BufferGeometry {
 
   // ---- arms: short sleeve on the upper arm, then a tapered arm bending at the elbow ----
   for (const [s, sh, el, hand] of [[1, B.shL, B.elL, B.handL], [-1, B.shR, B.elR, B.handR]] as const) {
-    const x = SH_X * s;
+    const x = shoulderX() * s;
     add(tube([[SH_Y + 0.045, 0.01], [SH_Y + 0.035, 0.05], [SH_Y + 0.0, 0.07], [SH_Y - 0.06, 0.068], [SH_Y - 0.14, 0.063], [SH_Y - 0.19, 0.061]], x - 0.012 * x / Math.abs(x), 0),
       SHIRT, white, rigid(sh));
     add(tube([[SH_Y - 0.17, 0.054], [EL_Y + 0.06, 0.051], [EL_Y, 0.047], [EL_Y - 0.07, 0.05], [EL_Y - 0.18, 0.042], [HAND_Y + 0.02, 0.034], [HAND_Y, 0.01]], x, 0),
@@ -191,7 +208,8 @@ function build(kit: Kit, o: PlayerLook): THREE.BufferGeometry {
   // ---- legs: one tapered trouser leg bending at the knee, a shoe, and batting pads ----
   for (const [s, hp, kn, ft] of [[1, B.hpL, B.knL, B.ftL], [-1, B.hpR, B.knR, B.ftR]] as const) {
     const x = HP_X * s;
-    add(tube(LEG, x, 0, 1, LEG_Z), PANTS, white, across(hp, kn, KN_Y, 0.045));
+    const leg = slim ? LEG_SLIM : LEG;
+    add(tube(leg, x, 0, 1, LEG_Z), PANTS, white, across(hp, kn, KN_Y, 0.045));
     // Shoe: narrower and lower at the toe.
     const sg = new THREE.BoxGeometry(1, 1, 1, 1, 1, 3);
     sg.deleteAttribute('uv');
@@ -207,7 +225,7 @@ function build(kit: Kit, o: PlayerLook): THREE.BufferGeometry {
     add(sg, MISC, shoe, rigid(ft));
     if (o.pads) {
       const pad = c(0xf4f4f0);
-      add(padShell(x), MISC, pad, across(hp, kn, KN_Y, 0.045));
+      add(padShell(x, leg), MISC, pad, across(hp, kn, KN_Y, 0.045));
       add(shape(sphere, [x, KN_Y + 0.02, 0.075], [0.07, 0.055, 0.04]), MISC, pad, across(hp, kn, KN_Y, 0.045)); // knee roll
     }
   }
@@ -258,7 +276,7 @@ export function makeRiggedPlayer(kit: Kit, parent: THREE.Object3D, o: PlayerLook
   const head = bone(neck, 0, HEAD_Y - NECK_Y);
   head.rotation.order = 'YXZ';
   const arm = (s: number) => {
-    const sh = bone(torso, SH_X * s, SH_Y - TORSO_Y);
+    const sh = bone(torso, shoulderX() * s, SH_Y - TORSO_Y);
     const el = bone(sh, 0, EL_Y - SH_Y);
     const hand = bone(el, 0, HAND_Y - EL_Y);
     return { sh, el, hand };

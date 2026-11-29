@@ -36,6 +36,9 @@ function Lab() {
   // Shirt badges (on by default; ?nobadges turns them off from the address bar).
   const [badges, setBadges] = useState(() => !new URLSearchParams(location.search).has('nobadges'));
   playerModel.badges = badges;
+  // The lean build (on by default; ?bulky turns it off from the address bar to compare).
+  const [lean, setLean] = useState(() => !new URLSearchParams(location.search).has('bulky'));
+  playerModel.lean = lean;
   // The marks painted on the grass (on by default; ?plain turns them off from the address bar).
   const [dice, setDice] = useState(() => !new URLSearchParams(location.search).has('plain'));
   fieldLook.dieMarks = dice;
@@ -51,7 +54,7 @@ function Lab() {
   return (
     <div className="screen" style={{ maxWidth: 1100 }}>
       <h2>3D clip lab</h2>
-      <MatchStage key={`${rigged ? 'rigged' : 'capsule'}-${dice ? 'dice' : 'plain'}-${badges ? 'badges' : ''}`} delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
+      <MatchStage key={`${rigged ? 'rigged' : 'capsule'}-${dice ? 'dice' : 'plain'}-${badges ? 'badges' : ''}-${lean ? 'lean' : ''}`} delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
       <div className="sim-row" style={{ marginTop: 10 }}>
         {CASES.map((c) => (
           <button key={c.label} className="btn btn-sm" onClick={() => play(c.o)}>{c.label}</button>
@@ -63,6 +66,7 @@ function Lab() {
         <label className="small">Speed{' '}
           <select value={speed} onChange={(e) => setSpeed(e.target.value as Speed)}>{SPEEDS.map((s) => <option key={s}>{s}</option>)}</select>
         </label>
+        <label className="small"><input type="checkbox" checked={lean} onChange={(e) => setLean(e.target.checked)} /> Lean build</label>
         <label className="small"><input type="checkbox" checked={badges} onChange={(e) => setBadges(e.target.checked)} /> Shirt badges</label>
         <label className="small"><input type="checkbox" checked={dice} onChange={(e) => setDice(e.target.checked)} /> Marks on the grass</label>
         <label className="small"><input type="checkbox" checked={rigged} onChange={(e) => setRigged(e.target.checked)} /> Rigged players (untick for the old capsules)</label>

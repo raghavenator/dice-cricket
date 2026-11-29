@@ -6,6 +6,11 @@ export const playerModel = {
   rigged: true,
   /** Shirt badges: a die on the left breast, the team crest on the right and "DICE CRICKET" across the belly (scene/badges.ts). */
   badges: true,
+  /**
+   * The lean build: slim hips with the shirt worn untucked over them (instead of a round trouser top and belt),
+   * and wider, squarer shoulders so the arms sit on them (scene/body.ts). The lab can switch back to compare.
+   */
+  lean: true,
 };
 
 /**
