@@ -50,7 +50,7 @@ export function App() {
     <div className={ready && !error && screen.name === 'home' ? 'app app-home' : ready && !error && screen.name === 'match' ? 'app app-match' : 'app'}>
       <header className="topbar">
         <button className="brand" onClick={() => go({ name: 'home' })}>
-          <span aria-hidden>🎲</span> Dice Cricket
+          <span aria-hidden>🎲</span> <span className="brand-logo">D<span className="title-logo-red">i</span>ce Cr<span className="title-logo-red">i</span>cket</span>
         </button>
         {ready && screen.name !== 'home' && (
           <nav className="topnav">

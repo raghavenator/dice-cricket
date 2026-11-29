@@ -69,6 +69,15 @@ h3 { font-size: 1.05rem; }
   color: #fff;
 }
 .brand { background: none; border: 0; color: #fff; font-weight: 800; font-size: 1.1rem; cursor: pointer; padding: 0; }
+/* "DICE CRICKET" in the top bar, styled like the home screen's title (smaller): silvery letters, a dark outline, red I's. */
+.brand-logo {
+  font-family: 'Russo One', system-ui, sans-serif; font-weight: 400; font-size: 1.15rem; letter-spacing: 0.06em; text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f0 45%, #a9b4ae 55%, #e3e8e5 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 0.05em #e9eeeb; paint-order: stroke fill;
+  filter: drop-shadow(1px 0 0 #0b2a15) drop-shadow(-1px 0 0 #0b2a15) drop-shadow(0 1px 0 #0b2a15) drop-shadow(0 -1px 0 #0b2a15)
+    drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
 .topnav { display: flex; gap: 4px; flex-wrap: wrap; }
 .topnav button { background: rgba(255, 255, 255, 0.12); border: 0; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
 .topnav button:hover { background: rgba(255, 255, 255, 0.24); }

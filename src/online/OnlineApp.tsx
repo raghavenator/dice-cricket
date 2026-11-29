@@ -57,7 +57,7 @@ export function OnlineApp() {
     <div className="app">
       <header className="topbar">
         <a className="brand on-link" href="./index.html">
-          <span aria-hidden>🎲</span> Dice Cricket
+          <span aria-hidden>🎲</span> <span className="brand-logo">D<span className="title-logo-red">i</span>ce Cr<span className="title-logo-red">i</span>cket</span>
         </a>
         <span className="on-badge">Online 1v1</span>
       </header>
