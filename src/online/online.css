@@ -237,3 +237,61 @@ a.title-item { box-sizing: border-box; }
   .on-move { width: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { .on-sheet-row { transition: none; } }
+
+/* End of match: the Rematch button calls for attention. A red game-style button (like Online 1v1 on the
+   home screen) with a pulsing glow, a heartbeat bounce and a light sweeping across it. */
+.on-rematch {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: 12px 28px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #ec4048 0%, #c41f29 55%, #9c141c 100%); color: #fff;
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 1.25rem; letter-spacing: 0.05em; text-transform: uppercase;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+  animation: rematch-beat 1.6s ease-in-out 0.6s infinite, rematch-glow 1.6s ease-in-out 0.6s infinite;
+}
+.on-rematch:hover:not(:disabled) { background: linear-gradient(180deg, #f5545c 0%, #d42a34 55%, #a8161e 100%); }
+.on-rematch:active:not(:disabled) { transform: scale(0.96); }
+.on-rematch-shine {
+  position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none; z-index: -1;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0) 70%);
+  animation: rematch-shine 2.8s ease-in-out 1s infinite;
+}
+/* The opponent wants a rematch: faster, gold glow and a little wiggle. */
+.on-rematch-asked {
+  border-color: #ffd23a;
+  animation: rematch-wiggle 1.1s ease-in-out infinite, rematch-glow-gold 1.1s ease-in-out infinite;
+}
+.on-rematch-asked .on-rematch-shine { animation-duration: 1.6s; animation-delay: 0.2s; }
+/* Asked already, or the opponent has gone: calm. */
+.on-rematch:disabled { animation: none; box-shadow: none; filter: grayscale(0.6); opacity: 0.55; }
+.on-rematch:disabled .on-rematch-shine { display: none; }
+@keyframes rematch-beat {
+  0%, 100% { transform: scale(1); }
+  12% { transform: scale(1.08); }
+  24% { transform: scale(1); }
+  36% { transform: scale(1.05); }
+  50% { transform: scale(1); }
+}
+@keyframes rematch-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(236, 64, 72, 0.6), 0 6px 14px rgba(0, 0, 0, 0.35); }
+  50% { box-shadow: 0 0 24px 6px rgba(236, 64, 72, 0.65), 0 6px 14px rgba(0, 0, 0, 0.35); }
+}
+@keyframes rematch-glow-gold {
+  0%, 100% { box-shadow: 0 0 6px 1px rgba(255, 210, 58, 0.7), 0 6px 14px rgba(0, 0, 0, 0.35); }
+  50% { box-shadow: 0 0 30px 9px rgba(255, 210, 58, 0.85), 0 6px 14px rgba(0, 0, 0, 0.35); }
+}
+@keyframes rematch-wiggle {
+  0%, 60%, 100% { transform: rotate(0) scale(1.04); }
+  70% { transform: rotate(-3deg) scale(1.08); }
+  80% { transform: rotate(3deg) scale(1.08); }
+  90% { transform: rotate(-2deg) scale(1.06); }
+}
+@keyframes rematch-shine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) {
+  .on-rematch, .on-rematch-asked, .on-rematch-shine { animation: none; }
+  .on-rematch:not(:disabled) { box-shadow: 0 0 18px 4px rgba(236, 64, 72, 0.6); }
+  .on-rematch-asked:not(:disabled) { box-shadow: 0 0 20px 5px rgba(255, 210, 58, 0.8); }
+}
+
+/* After a match: "← Online home", full size (as offline's Leave) with a light outline so it is easy to find and tap. */
+.on-home-btn { border: 1.5px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.6); min-height: 44px; }
+.on-home-btn:hover, .on-home-btn:focus-visible { border-color: rgba(255, 255, 255, 0.85); background: rgba(0, 0, 0, 0.72); }

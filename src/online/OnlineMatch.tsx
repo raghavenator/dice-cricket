@@ -348,7 +348,7 @@ export function OnlineMatch() {
               {opponent.auto.roll && !isBot(opponent.ownerId) ? ' · auto roll on' : ''}
             </span>
           </div>
-          {!live && <button className="btn btn-sm play-home" onClick={leave}>← Online home</button>}
+          {!live && <button className="btn play-home play-leave-big on-home-btn" onClick={leave}>← Online home</button>}
         </div>
       </div>
       <div className="play-dock">
@@ -457,6 +457,8 @@ function ResultBanner({ view, m }: { view: RoomView; m: MatchState }) {
     : opponent.wantsRematch && !me.wantsRematch ? `${opponent.nickname} wants a rematch!`
     : me.wantsRematch ? `Waiting for ${opponent.nickname}…`
     : '';
+  // The opponent has asked for a rematch and is waiting on you.
+  const asked = opponent.wantsRematch && !me.wantsRematch && !opponent.left && opponent.connected && fatal === null;
   return (
     <section className="result-banner">
       <div>
@@ -468,12 +470,14 @@ function ResultBanner({ view, m }: { view: RoomView; m: MatchState }) {
           {saved === 'yes' ? 'Saved to your online matches.' : saved === 'failed' ? 'Could not be saved in this browser.' : 'Saving…'}
         </div>
       </div>
+      {/* The next thing to do once a match ends, so it glows, pulses and shines; it calls louder once the opponent has asked. */}
       <button
-        className="btn btn-primary"
+        className={`btn on-rematch ${asked ? 'on-rematch-asked' : ''}`}
         disabled={me.wantsRematch || opponent.left || !opponent.connected || fatal !== null}
         onClick={() => send({ t: 'rematch' })}
       >
-        Rematch
+        <span className="on-rematch-shine" aria-hidden />
+        <span aria-hidden>🔁</span> {asked ? 'Accept Rematch' : 'Rematch'}
       </button>
     </section>
   );
