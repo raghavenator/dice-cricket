@@ -963,7 +963,7 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .pad-sheet-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 12px; }
 .btn.btn-danger { background: var(--chip-w); border-color: var(--chip-w); color: #fff; font-weight: 700; }
 .btn.btn-danger:hover { filter: brightness(1.1); }
-.pad-sheet.result-banner { padding: 14px 16px; margin: 0; }
+.pad-sheet.result-banner { width: auto; max-width: 100%; padding: 14px 24px; margin: 0; }
 /* The end-of-match panel over the field: everything centred, one item above the other. */
 .pad-sheet.result-banner { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .pad-sheet.result-banner .on-result-side { align-items: center; }
