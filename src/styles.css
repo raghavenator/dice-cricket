@@ -1189,6 +1189,7 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 /* Scoreboard score after a four, six or wicket (ScoreTicker, both games): it glows in the commentary's colour,
    counts the runs or the wicket on with a pop on each tick, then fades back. */
 .sb-ticker { display: inline-block; }
+.sb-ticker-part { display: inline-block; }
 .sb-ticker-four { --tick-c: var(--comm-four); --tick-g: rgba(88, 166, 255, 0.85); }
 .sb-ticker-six { --tick-c: var(--comm-six); --tick-g: rgba(185, 140, 255, 0.85); }
 .sb-ticker-wicket { --tick-c: var(--comm-out); --tick-g: rgba(255, 92, 92, 0.9); }

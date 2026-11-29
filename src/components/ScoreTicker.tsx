@@ -16,7 +16,7 @@ interface Props {
 }
 
 /**
- * The big runs/wickets on the scoreboard. After a four, six or wicket the score glows in that ball's colour
+ * The big runs/wickets on the scoreboard. After a four or six the runs glow (after a wicket, the wickets) in that ball's colour
  * (blue, purple, red, as in the commentary), then counts the runs on one by one, or the wicket, with a little pop
  * on each tick. Other balls change it at once. Shared by the offline and online match screens.
  */
@@ -84,11 +84,16 @@ export function ScoreTicker({ runs, wickets, inningsKey, flash }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runs, wickets, inningsKey, flash?.id]);
 
+  // Only the part that changed lights up: the runs for a four or six, the wickets for a wicket.
+  const lit = glow ? (glow.kind === 'wicket' ? 'wickets' : 'runs') : null;
+  const part = (name: 'runs' | 'wickets', value: number) => (
+    <span key={`${name}-${lit === name ? glow!.id : 0}`} className={`sb-ticker-part ${lit === name ? `sb-ticker-${glow!.kind}` : ''}`}>
+      <span key={lit === name ? tick : 0} className={lit === name && tick ? 'sb-ticker-pop' : undefined}>{value}</span>
+    </span>
+  );
   return (
-    <span key={glow?.id ?? 0} className={`sb-ticker ${glow ? `sb-ticker-${glow.kind}` : ''}`}>
-      <span key={tick} className={tick ? 'sb-ticker-pop' : undefined}>
-        {shown.runs}/{shown.wickets}
-      </span>
+    <span className="sb-ticker">
+      {part('runs', shown.runs)}/{part('wickets', shown.wickets)}
     </span>
   );
 }
