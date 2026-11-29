@@ -7,7 +7,7 @@ export function ballLabel(b: Ball) {
   return b.wicket ? 'W' : b.runs === 0 ? '•' : String(b.runs);
 }
 
-function ballTitle(b: Ball) {
+export function ballTitle(b: Ball) {
   const dice = b.roll2 !== undefined ? `Rolled 5, then ${b.roll2}` : `Rolled ${b.roll1}`;
   return `${b.over}.${b.ball} — ${dice}${b.wicket ? ` — OUT (${b.how})` : ''}`;
 }

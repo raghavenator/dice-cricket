@@ -280,16 +280,6 @@ input.text { padding: 6px 10px; width: 100%; max-width: 420px; }
   color: #fff; border-radius: 14px; padding: 16px 20px; border-left: 8px solid var(--team);
   box-shadow: var(--shadow);
 }
-.sb-team { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.sb-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--team); outline: 2px solid rgba(255, 255, 255, 0.6); }
-.sb-vs { color: rgba(255, 255, 255, 0.7); font-weight: 400; }
-.sb-score { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.sb-overs { font-size: 1rem; font-weight: 500; margin-left: 10px; color: rgba(255, 255, 255, 0.8); }
-.sb-sub { display: flex; gap: 14px; flex-wrap: wrap; color: rgba(255, 255, 255, 0.85); }
-.sb-situation { font-weight: 700; color: #ffe58f; }
-.sb-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; justify-content: center; }
-.sb-side .muted { color: rgba(255, 255, 255, 0.7); }
-.this-over { display: flex; align-items: center; gap: 8px; }
 
 .result-banner {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -405,8 +395,6 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
   .hide-sm { display: none; }
   .show-sm { display: block; font-weight: 400; white-space: normal; }
   .sc th, .sc td { padding: 6px; }
-  .sb-score { font-size: 2rem; }
-  .sb-side { align-items: flex-start; }
   .balls-col { min-width: 120px; }
 }
 
@@ -462,11 +450,6 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .filters label { display: flex; align-items: center; gap: 6px; }
 .stats-table td.l { white-space: nowrap; }
 
-/* ---------- Chase line ---------- */
-.sb-chase {
-  margin-top: 8px; display: inline-block; font-size: 1.3rem; font-weight: 800;
-  background: rgba(0, 0, 0, 0.25); color: #ffe58f; padding: 4px 12px; border-radius: 8px;
-}
 .scoreboard { position: relative; overflow: hidden; }
 
 /* ---------- Big-moment highlights (4 / 6 / wicket) ---------- */
@@ -882,8 +865,6 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .play-top { position: absolute; top: 8px; left: 8px; right: 40px; z-index: 2; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
 .play-top > * { pointer-events: auto; }
 .play-top .scoreboard { flex: 1; padding: 8px 12px; gap: 6px 14px; background: linear-gradient(110deg, rgba(20, 61, 35, 0.9), rgba(29, 85, 50, 0.82)); backdrop-filter: blur(4px); }
-.play-top .sb-score { font-size: 1.8rem; }
-.play-top .sb-side { gap: 4px; }
 .play-leave { flex: none; background: rgba(0, 0, 0, 0.55); color: #fff; border-color: transparent; }
 .play-dock {
   position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 2; max-height: 62%; overflow-y: auto;
@@ -901,8 +882,6 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .play-more[open] { display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 640px) {
   .play-top .scoreboard { padding: 6px 10px; }
-  .play-top .sb-score { font-size: 1.5rem; }
-  .play-top .sb-side .muted.small, .play-top .sb-side > .small { display: none; }
   .play-leave { padding: 3px 8px; }
 }
 @media (min-width: 900px) {
@@ -914,6 +893,103 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
   .play-dice .die-slot { gap: 12px; }
   .pager-dots { right: auto; left: 10px; }
   .pager-hint { right: auto; left: 30px; }
+}
+
+/* Versus scoreboard (VersusScoreboard, both games): the batting side's tag and score on the left, the bowling side and the
+   target on the right, a bar filling towards the target (or through the overs), and a strip of player cards below. */
+.scoreboard.vs-board, .play-top .scoreboard.vs-board {
+  display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; padding: 8px 12px 8px; border-left: 0; border-radius: 12px;
+  background: rgba(13, 18, 30, 0.88); border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); backdrop-filter: blur(4px); color: #fff;
+}
+.vs-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vs-tag {
+  flex: none; font-family: 'Russo One', system-ui, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; line-height: 1;
+  padding: 6px 11px; border-radius: 6px; transform: skewX(-10deg); white-space: nowrap;
+}
+.vs-tag-bat { background: var(--team); color: var(--team-ink); box-shadow: 0 0 14px color-mix(in srgb, var(--team) 55%, transparent); }
+.vs-tag-bowl { background: var(--opp); color: var(--opp-ink); opacity: 0.9; }
+.vs-score { flex: none; font-family: 'Russo One', system-ui, sans-serif; font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.vs-score .sb-ticker-part:last-child { color: #ff7b7b; }
+.vs-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.vs-info { display: flex; gap: 0 10px; flex-wrap: wrap; justify-content: center; font-size: 0.78rem; color: #9ca3af; white-space: nowrap; }
+.vs-main { font-weight: 800; font-size: 0.95rem; color: #e5e7eb; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-main-chase { color: #ffd23a; font-size: 1.02rem; }
+.vs-target { flex: none; font-family: 'Russo One', system-ui, sans-serif; font-size: 1.3rem; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.vs-target-none { color: #4b5563; }
+.vs-bar { height: 7px; margin: 8px 0 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+.vs-bar-fill {
+  display: block; height: 100%; border-radius: inherit; background: var(--team); transition: width 0.6s ease-out;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--team) 70%, transparent);
+}
+/* The strip of player cards along the bottom of the board, edge to edge: the batters on the left (striker in the team's
+   colour with a bat, the non-striker quieter), the bowler in their team's colour and this over's balls on the right. */
+.vs-board { --vs-px: 12px; --vs-pb: 8px; overflow: hidden; }
+.vs-strip {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin: 8px calc(-1 * var(--vs-px)) calc(-1 * var(--vs-pb));
+  padding: 6px var(--vs-px); background: rgba(5, 9, 18, 0.7); border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.vs-bar + .vs-strip { margin-top: 8px; }
+.vs-strip-gap { flex: 1 1 0; min-width: 0; }
+.vs-card {
+  flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 10px; border-radius: 7px;
+  transform: skewX(-8deg); white-space: nowrap; line-height: 1.1;
+}
+.vs-card > * { transform: skewX(8deg); }
+.vs-card-on { background: var(--team); color: var(--team-ink); box-shadow: 0 0 14px color-mix(in srgb, var(--team) 45%, transparent); }
+.vs-card-off { background: rgba(255, 255, 255, 0.08); color: #c7ccd4; }
+.vs-card-bowl { background: var(--opp); color: var(--opp-ink); }
+.vs-card-icon { font-size: 0.8rem; }
+.vs-card-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: 'Russo One', system-ui, sans-serif;
+  font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.vs-card-runs { font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums; display: inline-block; animation: vs-card-pop 0.3s ease-out; }
+.vs-card-off .vs-card-runs { font-size: 0.95rem; }
+.vs-card-small { font-size: 0.72rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.vs-card-figs { font-weight: 800; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.vs-card-short { display: none; }
+@keyframes vs-card-pop { 0% { transform: skewX(8deg) scale(1.5); } 100% { transform: skewX(8deg); } }
+.vs-over { flex: none; display: flex; align-items: center; gap: 4px; }
+.vs-ball {
+  width: 22px; height: 22px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.75rem; color: #fff; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+}
+.vs-ball-run { background: #f4f6f8; color: #1c2230; }
+.vs-ball-dot { background: #374151; color: #d1d5db; }
+.vs-ball-four { background: var(--chip-four); }
+.vs-ball-six { background: var(--chip-six); }
+.vs-ball-w { background: var(--chip-w); }
+.vs-ball-empty { border: 1px dashed rgba(255, 255, 255, 0.38); box-shadow: none; }
+.vs-ball-new { animation: vs-ball-in 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes vs-ball-in { 0% { transform: scale(0.3) rotate(-40deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (max-width: 640px) {
+  .scoreboard.vs-board, .play-top .scoreboard.vs-board { padding: 6px 9px; }
+  .vs-top { gap: 7px; }
+  .vs-tag { font-size: 0.85rem; padding: 5px 8px; }
+  .vs-score { font-size: 1.6rem; }
+  .vs-target { font-size: 1.05rem; }
+  .vs-info-extra { display: none; }
+  .vs-main { font-size: 0.82rem; }
+  .vs-main-chase { font-size: 0.88rem; }
+  .vs-bar { margin: 6px 0 5px; height: 6px; }
+  /* Phones: everything stays on one line; balls faced and the 🎯 go, the bowler shows wickets-runs, names shorten with "…". */
+  .vs-board { --vs-px: 9px; --vs-pb: 6px; }
+  .vs-strip { gap: 5px; padding: 5px 8px; margin-top: 6px; }
+  .vs-bar + .vs-strip { margin-top: 6px; }
+  .vs-card { padding: 3px 6px; gap: 4px; }
+  .vs-card-name { font-size: 0.64rem; letter-spacing: 0.02em; max-width: 8ch; }
+  .vs-card-runs { font-size: 0.86rem; }
+  .vs-card-off .vs-card-runs { font-size: 0.8rem; }
+  .vs-card-small, .vs-card-bowl .vs-card-icon, .vs-card-full { display: none; }
+  .vs-card-short { display: inline; font-size: 0.74rem; }
+  .vs-card-icon { font-size: 0.7rem; }
+  .vs-over { gap: 2px; }
+  .vs-ball { width: 16px; height: 16px; font-size: 0.6rem; border-radius: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-ball, .vs-card-runs { animation: none !important; }
+  .vs-bar-fill { transition: none; }
 }
 
 /* Online match on the pager: scoreboard + who's here, stacked over the stage; slim top bar whenever a pager is showing. */

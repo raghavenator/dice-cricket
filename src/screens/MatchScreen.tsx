@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Die } from '../components/Die';
-import { BallChip, BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
+import { BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
 import { rollDice } from '../engine/dice';
 import {
-  BALLS_PER_OVER, applyBall, bowlerOptions, currentInnings, getTeam, matchTotal, needsBowler, oversLimit,
+  BALLS_PER_OVER, applyBall, bowlerOptions, currentInnings, getTeam, needsBowler,
   pickAutoBowler, setBowler, simulate, type SimUntil,
 } from '../engine/match';
-import { battingCard, bowlingCard, formatOvers, ratio } from '../engine/stats';
+import { battingCard, bowlingCard, formatOvers } from '../engine/stats';
 import { MatchCharts } from '../components/Charts';
 import { Commentary } from '../components/Commentary';
 import { ScorecardOrderToggle } from '../components/ScorecardOrder';
@@ -15,7 +15,7 @@ import { GameplayPager, useMedia, type PagerSection } from '../components/Gamepl
 import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { offlineFinal } from '../components/stageFinal';
 import { firstInningsLine } from '../components/inningsBreak';
-import { ScoreTicker } from '../components/ScoreTicker';
+import { VersusScoreboard } from '../components/VersusScoreboard';
 import { StageFinalOverlay } from '../components/StageFinalOverlay';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
@@ -233,17 +233,10 @@ export function MatchScreen() {
     );
   }
 
-  const inn = currentInnings(m);
   const curIdx = m.innings.length - 1;
   const shownIdx = viewIdx ?? curIdx;
-  const batTeam = getTeam(m, inn.battingTeamId);
-  const bowlTeam = getTeam(m, inn.bowlingTeamId);
-  const limit = oversLimit(m.settings);
   const busy = phase !== 'idle';
   const pickNeeded = needsBowler(m);
-  // Keep showing the over just completed until the first ball of the next one.
-  const thisOverNo = Math.floor(Math.max(0, inn.legalBalls - 1) / BALLS_PER_OVER);
-  const thisOver = inn.balls.filter((b) => b.over === thisOverNo);
 
   const sim = (until: SimUntil) => {
     if (busy) return;
@@ -262,29 +255,6 @@ export function MatchScreen() {
     updateLive(next);
   };
 
-  // Chase / lead info
-  let situation = '';
-  let chase: { main: string; rrr: string } | null = null;
-  if (inn.target !== null && !inn.done) {
-    const need = inn.target - inn.runs;
-    const runsTxt = `${need} run${need === 1 ? '' : 's'} needed`;
-    if (limit !== null) {
-      const left = limit * BALLS_PER_OVER - inn.legalBalls;
-      // Show overs until it's down to the last 30 balls, then count balls.
-      const ov = formatOvers(left);
-      const leftTxt = left > 30 ? `${ov} over${ov === '1' ? '' : 's'}` : `${left} ball${left === 1 ? '' : 's'}`;
-      chase = { main: `${runsTxt} off ${leftTxt}`, rrr: `Req. RR ${ratio(need * 6, left)}` };
-    } else {
-      chase = { main: `${runsTxt} to win`, rrr: '' };
-    }
-  } else if (m.settings.format === 'test' && curIdx > 0 && !m.result) {
-    const diff = matchTotal(m, inn.battingTeamId) - matchTotal(m, inn.bowlingTeamId);
-    situation = diff === 0 ? 'Scores level' : diff > 0 ? `Lead by ${diff}` : `Trail by ${-diff}`;
-  } else if (curIdx === 0 && !inn.balls.length) {
-    situation = m.tossText;
-  }
-
-  const bowlRow = inn.bowlerId ? bowlingCard(m, curIdx).find((r) => r.playerId === inn.bowlerId) : undefined;
   const waiting = waitingFor(m);
   const final = showFinal ? offlineFinal(m) : null;
 
@@ -292,50 +262,7 @@ export function MatchScreen() {
   const rollLabel = busy ? 'Rolling…' : pickNeeded ? 'Choose a bowler' : '🎲 Roll';
 
   // Scoreboard (the big FOUR!/SIX!/OUT! label shows on the 3D stage)
-  const scoreboard = (
-      <section className="scoreboard" style={{ ['--team' as string]: batTeam.color }}>
-        {flash && <span key={flash.id} className={`sb-glow sb-glow-${flash.kind}`} aria-hidden />}
-        <div className="sb-main">
-          <div className="sb-team">
-            <span className="sb-swatch" />
-            <span className="sb-name">{batTeam.name}</span>
-            <span className="sb-vs muted">v {bowlTeam.short}</span>
-          </div>
-          <div className="sb-score">
-            <ScoreTicker runs={inn.runs} wickets={inn.wickets} inningsKey={curIdx} flash={flash} />
-            <span className="sb-overs">
-              {formatOvers(inn.legalBalls)}
-              {limit ? `/${limit}` : ''} ov
-            </span>
-          </div>
-          <div className="sb-sub">
-            <span>RR {ratio(inn.runs * 6, inn.legalBalls)}</span>
-            {chase?.rrr && <span>{chase.rrr}</span>}
-            {situation && <span className="sb-situation">{situation}</span>}
-          </div>
-          {chase && <div className="sb-chase" aria-live="polite">{chase.main}</div>}
-        </div>
-        <div className="sb-side">
-          <div className="muted small">
-            {m.settings.format === 'test' ? 'Test match' : `${m.settings.overs}-over match`} · Innings {curIdx + 1}
-          </div>
-          <div className="this-over">
-            <span className="muted small">This over</span>
-            <div className="chips">
-              {thisOver.map((b, i) => <BallChip key={i} b={b} big />)}
-              {Array.from({ length: Math.max(0, BALLS_PER_OVER - thisOver.length) }, (_, i) => (
-                <span key={`e${i}`} className="chip chip-empty chip-big" />
-              ))}
-            </div>
-          </div>
-          {bowlRow && (
-            <div className="small">
-              <span className="muted">Bowling:</span> {bowlRow.name} {formatOvers(bowlRow.balls)}-{bowlRow.maidens}-{bowlRow.runs}-{bowlRow.wickets}
-            </div>
-          )}
-        </div>
-      </section>
-  );
+  const scoreboard = <VersusScoreboard m={m} flash={flash} />;
 
   const dice = (
     <div className="play-dice" title="1·2·3·4·6 = runs | 5 = wicket check (4+ out, 3 or less dot)">

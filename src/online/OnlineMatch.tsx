@@ -3,9 +3,9 @@ import { MatchCharts } from '../components/Charts';
 import { Commentary } from '../components/Commentary';
 import { Die } from '../components/Die';
 import { ScorecardOrderToggle } from '../components/ScorecardOrder';
-import { BallChip, BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
-import { BALLS_PER_OVER, bowlerOptions, currentInnings, getTeam, oversLimit } from '../engine/match';
-import { battingCard, bowlingCard, formatOvers, ratio } from '../engine/stats';
+import { BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
+import { bowlerOptions, currentInnings, getTeam } from '../engine/match';
+import { battingCard, bowlingCard, formatOvers } from '../engine/stats';
 import type { Ball, MatchState } from '../engine/types';
 import { AutoToggles } from './AutoToggles';
 import type { Auto, MatchEvent } from './events';
@@ -24,7 +24,7 @@ import { MatchStage, usePrefersReducedMotion } from '../components/MatchStage';
 import { GameplayPager, useMedia, type PagerSection } from '../components/GameplayPager';
 import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { firstInningsLine } from '../components/inningsBreak';
-import { ScoreTicker } from '../components/ScoreTicker';
+import { VersusScoreboard } from '../components/VersusScoreboard';
 import { StageFinalOverlay } from '../components/StageFinalOverlay';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
@@ -222,19 +222,7 @@ export function OnlineMatch() {
   const curIdx = m.innings.length - 1;
   const shownIdx = viewIdx ?? curIdx;
   const batTeam = getTeam(m, inn.battingTeamId);
-  const bowlTeam = getTeam(m, inn.bowlingTeamId);
-  const limit = oversLimit(m.settings)!;
   const batting = batTeam.id.startsWith(`${me.ownerId}/`);
-  const thisOverNo = Math.floor(Math.max(0, inn.legalBalls - 1) / BALLS_PER_OVER);
-  const thisOver = inn.balls.filter((b) => b.over === thisOverNo);
-  const bowlRow = inn.bowlerId ? bowlingCard(m, curIdx).find((r) => r.playerId === inn.bowlerId) : undefined;
-  let chase: { main: string; rrr: string } | null = null;
-  if (inn.target !== null && !inn.done && !m.result) {
-    const need = inn.target - inn.runs;
-    const left = limit * BALLS_PER_OVER - inn.legalBalls;
-    const leftTxt = left > 30 ? `${formatOvers(left)} overs` : `${left} ball${left === 1 ? '' : 's'}`;
-    chase = { main: `${need} run${need === 1 ? '' : 's'} needed off ${leftTxt}`, rrr: `Req. RR ${ratio(need * 6, left)}` };
-  }
 
   const leave = () => {
     if (live && !confirm('Leave the match? Your opponent wins by forfeit.')) return;
@@ -246,50 +234,7 @@ export function OnlineMatch() {
   const rollLabel = me.auto.roll ? 'Auto roll is on' : busy ? 'Rolling…' : '🎲 Roll';
 
   // Scoreboard (the big FOUR!/SIX!/OUT! label shows on the 3D stage)
-  const scoreboard = (
-      <section className="scoreboard" style={{ ['--team' as string]: batTeam.color }}>
-        {flash && <span key={flash.id} className={`sb-glow sb-glow-${flash.kind}`} aria-hidden />}
-        <div className="on-sb-head">
-          <div className="sb-team">
-            <span className="sb-swatch" />
-            <span className="sb-name">{batTeam.name}</span>
-            <span className="sb-vs muted">v {bowlTeam.short}</span>
-          </div>
-          <div className={`on-role on-role-${batting ? 'bat' : 'bowl'}`} aria-live="polite">
-            <span aria-hidden>{batting ? '🏏' : '🎯'}</span> {batting ? "You're batting" : "You're bowling"}
-          </div>
-        </div>
-        <div className="sb-main">
-          <div className="sb-score">
-            <ScoreTicker runs={inn.runs} wickets={inn.wickets} inningsKey={curIdx} flash={flash} />
-            <span className="sb-overs">{formatOvers(inn.legalBalls)}/{limit} ov</span>
-          </div>
-          <div className="sb-sub">
-            <span>RR {ratio(inn.runs * 6, inn.legalBalls)}</span>
-            {chase && <span>{chase.rrr}</span>}
-            {curIdx === 0 && !inn.balls.length && <span className="sb-situation">{m.tossText}</span>}
-          </div>
-          {chase && <div className="sb-chase" aria-live="polite">{chase.main}</div>}
-        </div>
-        <div className="sb-side">
-          <div className="muted small">{limit}-over match · Innings {curIdx + 1}</div>
-          <div className="this-over">
-            <span className="muted small">This over</span>
-            <div className="chips">
-              {thisOver.map((b, i) => <BallChip key={i} b={b} big />)}
-              {Array.from({ length: Math.max(0, BALLS_PER_OVER - thisOver.length) }, (_, i) => (
-                <span key={`e${i}`} className="chip chip-empty chip-big" />
-              ))}
-            </div>
-          </div>
-          {bowlRow && (
-            <div className="small">
-              <span className="muted">Bowling:</span> {bowlRow.name} {formatOvers(bowlRow.balls)}-{bowlRow.maidens}-{bowlRow.runs}-{bowlRow.wickets}
-            </div>
-          )}
-        </div>
-      </section>
-  );
+  const scoreboard = <VersusScoreboard m={m} flash={flash} />;
 
   const dice = (
     <div className="play-dice" title="1·2·3·4·6 = runs | 5 = wicket check (4+ out, 3 or less dot)">
@@ -338,6 +283,13 @@ export function OnlineMatch() {
           {scoreboard}
           <div className="on-players small">
             <PlayerTag seat={me} side="me" />
+            {live && (
+              <span className={`on-role on-role-${batting ? 'bat' : 'bowl'}`} aria-live="polite">
+                <span aria-hidden>{batting ? '🏏' : '🎯'}</span>
+                <span className="on-role-long">{batting ? "You're batting" : "You're bowling"}</span>
+                <span className="on-role-short">{batting ? 'Batting' : 'Bowling'}</span>
+              </span>
+            )}
             <PlayerTag seat={opponent} side="them" />
           </div>
           {/* Once the result panel is up it has this button; until then (the last ball's clip) it floats here. */}
