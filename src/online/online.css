@@ -375,3 +375,8 @@ a.title-item { box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) {
   .on-title .home-menu > .on-ready-cta:not(:disabled) { animation: none; box-shadow: 0 0 16px 3px color-mix(in srgb, var(--cta) 60%, transparent); }
 }
+
+/* The turn banner's stand-in when there is nothing to say: invisible but keeping its space on desktop, so the
+   Roll button below stays put between balls; no space at all on phones. */
+.on-turn-idle { visibility: hidden; }
+@media (max-width: 899px) { .on-turn-idle { display: none; } }
