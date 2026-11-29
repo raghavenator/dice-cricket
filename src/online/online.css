@@ -380,3 +380,22 @@ a.title-item { box-sizing: border-box; }
    Roll button below stays put between balls; no space at all on phones. */
 .on-turn-idle { visibility: hidden; }
 @media (max-width: 899px) { .on-turn-idle { display: none; } }
+
+/* Quick match search: a tumbling die, "Searching" with dots building up, and the time on its own line. */
+.on-search { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 14px; }
+.on-search-die { margin-bottom: 18px; }
+.on-search-die.title-dice-hop-0, .on-search-die.title-dice-hop-1 { animation-duration: 0.9s; }
+.on-search-word {
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 1.05rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45); animation: on-search-pulse 1.6s ease-in-out infinite;
+}
+/* Dots that build up one at a time; a fixed width so the word never shifts. */
+.on-search-dots { display: inline-block; width: 1.4em; text-align: left; }
+.on-search-dots::after { content: ''; animation: on-search-dots 1.4s steps(1) infinite; }
+@keyframes on-search-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@keyframes on-search-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+.on-search-time { font-variant-numeric: tabular-nums; font-size: 0.95rem; color: rgba(242, 247, 241, 0.75); }
+@media (prefers-reduced-motion: reduce) {
+  .on-search-word { animation: none; }
+  .on-search-dots::after { animation: none; content: '…'; }
+}

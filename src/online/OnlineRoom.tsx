@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Die } from '../components/Die';
 import { TeamCard } from '../components/SettingsForm';
 import { PRESET_TEAMS } from '../data/presets';
 import { AutoToggles } from './AutoToggles';
@@ -121,6 +122,30 @@ function useLookAgain(view: RoomView) {
   }, [looking, view.code]);
 }
 
+const SEARCH_ROLL_MS = 850;
+/** Tilted like the home screen's die, so its top and side show. */
+const SEARCH_TILT: [number, number] = [-24, -32];
+
+/** The busy indicator while searching: the home screen's die, tumbling to a new number with a hop, over and over. */
+function SearchDie() {
+  const [roll, setRoll] = useState({ value: 6, id: 0 });
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const next = () => setRoll((r) => ({ value: 1 + ((r.value + Math.floor(Math.random() * 5)) % 6), id: r.id + 1 }));
+    const first = window.setTimeout(next, 150);
+    const every = window.setInterval(next, SEARCH_ROLL_MS + 150);
+    return () => {
+      clearTimeout(first);
+      clearInterval(every);
+    };
+  }, []);
+  return (
+    <div className={`title-dice on-search-die ${roll.id ? `title-dice-hop-${roll.id % 2}` : ''}`} aria-hidden>
+      <Die value={roll.value} rollId={roll.id} duration={SEARCH_ROLL_MS} size={46} tilt={SEARCH_TILT} />
+    </div>
+  );
+}
+
 function elapsed(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -180,9 +205,15 @@ function QuickSearching({ view }: { view: RoomView }) {
         <TeamCrest team={team} size={150} />
       </div>
       <div className="on-team-name">{team.name}</div>
-      <p className="on-hint" role="status">
-        {found ? 'Starting…' : <>Searching… {elapsed(now - since)}</>}
-      </p>
+      {found ? (
+        <p className="on-hint" role="status">Starting…</p>
+      ) : (
+        <div className="on-search" role="status" aria-label={`Searching, ${elapsed(now - since)}`}>
+          <SearchDie />
+          <span className="on-search-word" aria-hidden>Searching<span className="on-search-dots" /></span>
+          <span className="on-search-time" aria-hidden>{elapsed(now - since)}</span>
+        </div>
+      )}
       <nav className="title-menu home-menu" aria-label="Quick match">
         {!found && <button className="title-item" onClick={cancel}>Cancel</button>}
       </nav>
