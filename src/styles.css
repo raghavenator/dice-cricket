@@ -867,3 +867,22 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .play-leave-big { padding: 8px 18px; font-size: 1rem; font-weight: 600; }
 /* Between innings: what the first innings made, in white. */
 .stage-final-break .stage-final-title { color: #f4f7f2; }
+
+/* Scoreboard score after a four, six or wicket (ScoreTicker, both games): it glows in the commentary's colour,
+   counts the runs or the wicket on with a pop on each tick, then fades back. */
+.sb-ticker { display: inline-block; }
+.sb-ticker-four { --tick-c: var(--comm-four); --tick-g: rgba(88, 166, 255, 0.85); }
+.sb-ticker-six { --tick-c: var(--comm-six); --tick-g: rgba(185, 140, 255, 0.85); }
+.sb-ticker-wicket { --tick-c: var(--comm-out); --tick-g: rgba(255, 92, 92, 0.9); }
+.sb-ticker-four, .sb-ticker-six, .sb-ticker-wicket { animation: sb-ticker-glow 1.9s ease-out forwards; }
+@keyframes sb-ticker-glow {
+  0% { color: inherit; text-shadow: none; }
+  12%, 65% { color: var(--tick-c); text-shadow: 0 0 10px var(--tick-g), 0 0 24px var(--tick-g); }
+  100% { color: inherit; text-shadow: none; }
+}
+.sb-ticker-pop { display: inline-block; transform-origin: 30% 70%; animation: sb-ticker-pop 0.22s ease-out; }
+@keyframes sb-ticker-pop { 0% { transform: scale(1.22); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sb-ticker-four, .sb-ticker-six, .sb-ticker-wicket { animation-duration: 1.2s; }
+  .sb-ticker-pop { animation: none; }
+}

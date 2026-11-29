@@ -15,6 +15,7 @@ import { GameplayPager, useMedia, type PagerSection } from '../components/Gamepl
 import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { offlineFinal } from '../components/stageFinal';
 import { firstInningsLine } from '../components/inningsBreak';
+import { ScoreTicker } from '../components/ScoreTicker';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
 import type { Speed } from '../match3d/timing';
@@ -300,7 +301,7 @@ export function MatchScreen() {
             <span className="sb-vs muted">v {bowlTeam.short}</span>
           </div>
           <div className="sb-score">
-            {inn.runs}/{inn.wickets}
+            <ScoreTicker runs={inn.runs} wickets={inn.wickets} inningsKey={curIdx} flash={flash} />
             <span className="sb-overs">
               {formatOvers(inn.legalBalls)}
               {limit ? `/${limit}` : ''} ov
