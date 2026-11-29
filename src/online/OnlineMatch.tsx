@@ -341,13 +341,17 @@ export function OnlineMatch() {
               </PadMore>
               {/* Off: gold, glowing and shining to invite a tap (as offline). On: plain, so it does not distract from play. */}
               <button
-                className={`pad-btn pad-auto ${me.auto.roll ? 'pad-btn-on' : 'play-auto'}`}
+                className={`pad-btn pad-auto ${me.auto.roll ? 'pad-auto-on' : 'play-auto'}`}
                 aria-pressed={me.auto.roll}
-                title="Rolls for you when you are batting"
+                title={me.auto.roll ? 'Auto roll is on: tap to stop' : 'Rolls for you when you are batting'}
                 onClick={() => send({ t: 'setAuto', what: 'roll', on: !me.auto.roll })}
               >
                 {me.auto.roll ? (
-                  <>⏸ Auto on</>
+                  <>
+                    <span className="pad-live" aria-hidden />
+                    <span className="pad-auto-label">Auto</span>
+                    <span className="pad-auto-pause" aria-hidden><i /><i /></span>
+                  </>
                 ) : (
                   <>
                     <span className="play-auto-shine" aria-hidden />

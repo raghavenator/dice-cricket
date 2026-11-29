@@ -365,9 +365,13 @@ export function MatchScreen() {
             <>
               <PadMore label="Auto, speed and simulate">{more}</PadMore>
               {/* Off: gold, glowing and shining to invite a tap. On: plain, so it does not distract from play. */}
-              <button className={`pad-btn pad-auto ${auto ? 'pad-btn-on' : 'play-auto'}`} onClick={toggleAuto} title="Auto-roll (A)" aria-pressed={auto}>
+              <button className={`pad-btn pad-auto ${auto ? 'pad-auto-on' : 'play-auto'}`} onClick={toggleAuto} title={auto ? 'Auto-roll is on: tap to stop (A)' : 'Auto-roll (A)'} aria-pressed={auto}>
                 {auto ? (
-                  <>⏸ Stop</>
+                  <>
+                    <span className="pad-live" aria-hidden />
+                    <span className="pad-auto-label">Auto</span>
+                    <span className="pad-auto-pause" aria-hidden><i /><i /></span>
+                  </>
                 ) : (
                   <>
                     <span className="play-auto-shine" aria-hidden />

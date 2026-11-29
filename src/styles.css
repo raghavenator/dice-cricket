@@ -899,6 +899,31 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .pad-btn-on { background: #f1f3f2; color: #141814; border-color: #f1f3f2; }
 .pad-btn-on:hover { background: #fff; }
 .pad-btn.play-auto { border-color: rgba(255, 255, 255, 0.85); color: #3b2a00; }
+/* Auto, while on (both games): it's running, so it looks live, a dark green pill with a light running round its
+   edge, a pulsing dot and a pause chip; hovering turns the chip red to show a tap stops it. */
+@property --pad-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.pad-btn.pad-auto-on {
+  gap: 8px; padding: 0 6px 0 12px; color: #d9ffe6; border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(14, 52, 30, 0.95), rgba(8, 30, 17, 0.95)) padding-box,
+    conic-gradient(from var(--pad-spin), #3ddc6b, rgba(61, 220, 107, 0.15) 30%, rgba(61, 220, 107, 0.15) 70%, #3ddc6b) border-box;
+  box-shadow: 0 0 14px rgba(61, 220, 107, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: pad-spin 2.4s linear infinite;
+}
+@keyframes pad-spin { to { --pad-spin: 360deg; } }
+.pad-live { width: 8px; height: 8px; border-radius: 50%; background: #3ddc6b; box-shadow: 0 0 0 0 rgba(61, 220, 107, 0.7); animation: pad-live 1.4s ease-out infinite; }
+@keyframes pad-live { 0% { box-shadow: 0 0 0 0 rgba(61, 220, 107, 0.7); } 100% { box-shadow: 0 0 0 8px rgba(61, 220, 107, 0); } }
+.pad-auto-label { font-family: 'Russo One', system-ui, sans-serif; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.86rem; }
+.pad-auto-pause {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1); transition: background 0.15s;
+}
+.pad-auto-pause i { width: 3px; height: 11px; border-radius: 1px; background: currentColor; }
+.pad-btn.pad-auto-on:hover { background:
+    linear-gradient(180deg, rgba(18, 62, 36, 0.95), rgba(10, 36, 20, 0.95)) padding-box,
+    conic-gradient(from var(--pad-spin), #3ddc6b, rgba(61, 220, 107, 0.15) 30%, rgba(61, 220, 107, 0.15) 70%, #3ddc6b) border-box; }
+.pad-btn.pad-auto-on:hover .pad-auto-pause { background: var(--chip-w); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pad-btn.pad-auto-on, .pad-live { animation: none; } }
 .pad-more-btn { width: 42px; padding: 0; font-size: 1.3rem; letter-spacing: 0; }
 /* Roll: a big round button, like a game pad's main button. */
 .pad-roll {
@@ -995,6 +1020,13 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
   .play-dice { gap: 26px; padding: 13px 16px; border-radius: 14px; }
   .pad-btn { height: 36px; padding: 0 10px; font-size: 0.82rem; border-radius: 10px; }
   .pad-more-btn { width: 36px; }
+  .pad-btn.pad-auto-on { gap: 6px; padding: 0 4px 0 9px; }
+  .pad-row { gap: 6px; }
+  /* No room for the dot on phones: the light running round the edge already says it's on. */
+  .pad-live { display: none; }
+  .pad-actions { gap: 6px; }
+  .pad-auto-label { font-size: 0.74rem; letter-spacing: 0.04em; }
+  .pad-auto-pause { width: 24px; height: 24px; }
   .pad-roll { width: 66px; height: 66px; font-size: 0.92rem; box-shadow: 0 5px 0 #154f2c, 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25); }
   .pad-bubble { font-size: 0.8rem; padding: 5px 10px; }
   .pad-age-1 { font-size: 0.72rem; }
