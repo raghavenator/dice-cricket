@@ -25,6 +25,7 @@ import { GameplayPager, useMedia, type PagerSection } from '../components/Gamepl
 import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { firstInningsLine } from '../components/inningsBreak';
 import { ScoreTicker } from '../components/ScoreTicker';
+import { StageFinalOverlay } from '../components/StageFinalOverlay';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
 import type { Speed } from '../match3d/timing';
@@ -330,12 +331,7 @@ export function OnlineMatch() {
             {m.innings[1].target !== null && <span className="stage-final-margin">Target {m.innings[1].target}</span>}
           </div>
         )}
-        {final && (
-          <div className={`stage-final stage-final-${final.tone}`} role="status">
-            <span className="stage-final-title">{final.title}</span>
-            {final.margin && <span className="stage-final-margin">{final.margin}</span>}
-          </div>
-        )}
+        {final && <StageFinalOverlay final={final} />}
       </MatchStage>
       <div className="play-top">
         <div className="play-top-main">

@@ -44,6 +44,32 @@ type Mode = 'loading' | '3d' | 'fallback';
  * The 3D match graphic (three.js, loaded on demand) with the big result label on top.
  * Falls back to a 2D result card when WebGL isn't available. Tap or press Enter to skip to the result.
  */
+/** Results that get the full celebration: letters slamming in, a burst, a flash and a shake or punch of the view. */
+const BIG = new Set(['four', 'six', 'out']);
+const SPARKS = 14;
+
+/** Light rays, two shockwave rings and sparks flying out behind a big result (all CSS, in the label's colour). */
+export function StageBurst() {
+  return (
+    <span className="stage-burst" aria-hidden>
+      <span className="stage-burst-rays" />
+      {/* Swooshes, as the umpire signals: side to side for FOUR! (three), both arms up for SIX! (two). */}
+      <span className="stage-burst-swoosh" />
+      <span className="stage-burst-swoosh stage-burst-swoosh-2" />
+      <span className="stage-burst-swoosh stage-burst-swoosh-3" />
+      <span className="stage-burst-ring" />
+      <span className="stage-burst-ring stage-burst-ring-2" />
+      {Array.from({ length: SPARKS }, (_, i) => (
+        <span
+          key={i}
+          className="stage-spark"
+          style={{ ['--a' as string]: `${(360 / SPARKS) * i + (i % 2 ? 9 : 0)}deg`, ['--d' as string]: `${i % 3 === 0 ? 46 : i % 3 === 1 ? 34 : 40}%` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 export function MatchStage({
   delivery, kits, idleNumbers, onSkip, onInfo, className, children,
 }: {
@@ -168,10 +194,21 @@ export function MatchStage({
       <div className="stage-label-wrap" aria-live="polite">
         {label && (
           <div key={delivery!.key} className={`stage-label stage-label-${label.tone}`}>
-            <span className="stage-label-text">{label.text}</span>
+            {BIG.has(label.tone) && <StageBurst />}
+            {BIG.has(label.tone) ? (
+              // Big moments: each letter slams in after the last, over a burst in the ball's colour.
+              <span className="stage-label-text" aria-label={label.text}>
+                {[...label.text].map((ch, i) => (
+                  <span key={i} className="stage-letter" style={{ ['--i' as string]: i }} aria-hidden>{ch}</span>
+                ))}
+              </span>
+            ) : (
+              <span className="stage-label-text">{label.text}</span>
+            )}
             {label.sub && <span className="stage-label-sub">{label.sub}</span>}
           </div>
         )}
+        {label && BIG.has(label.tone) && <span key={`flash-${delivery!.key}`} className={`stage-flash stage-flash-${label.tone}`} aria-hidden />}
       </div>
       {children}
     </div>

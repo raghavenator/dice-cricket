@@ -770,6 +770,90 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 @media (prefers-reduced-motion: reduce) { .stage-label { animation: stage-fade 0.2s ease-out both; } }
 @keyframes stage-fade { from { opacity: 0; } to { opacity: 1; } }
 
+/* Big results (FOUR!, SIX!, OUT!): letters slam in one by one over a burst, the view flashes and punches or shakes. */
+.stage-label-four, .stage-label-six, .stage-label-out { --fx: var(--comm-four); --fx-glow: rgba(88, 166, 255, 0.55); position: relative; animation: none; }
+.stage-label-six { --fx: var(--comm-six); --fx-glow: rgba(185, 140, 255, 0.6); }
+.stage-label-out { --fx: var(--comm-out); --fx-glow: rgba(255, 92, 92, 0.6); }
+.stage-label-text { position: relative; z-index: 1; }
+.stage-letter {
+  display: inline-block; transform-origin: 50% 100%;
+  animation: stage-letter-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, stage-letter-wave 1.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 55ms), calc(0.75s + var(--i) * 90ms);
+}
+.stage-label-out .stage-letter { animation: stage-letter-slam 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; animation-delay: calc(var(--i) * 45ms); }
+.stage-label-six .stage-label-text { font-size: clamp(3rem, 14vw, 7rem); }
+.stage-label-four .stage-label-sub, .stage-label-six .stage-label-sub, .stage-label-out .stage-label-sub { position: relative; z-index: 1; animation: stage-sub-in 0.35s ease-out 0.35s both; }
+@keyframes stage-letter-in {
+  0% { opacity: 0; transform: translateY(-90%) scale(1.9) rotate(-8deg); }
+  55% { opacity: 1; transform: translateY(6%) scale(0.92, 1.12); }
+  75% { transform: translateY(0) scale(1.08, 0.9); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes stage-letter-wave { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-7%) scale(1.06); } }
+@keyframes stage-letter-slam {
+  0% { opacity: 0; transform: scale(3.2); filter: blur(4px); }
+  60% { opacity: 1; transform: scale(0.9); filter: none; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes stage-sub-in { from { opacity: 0; transform: translateY(10px) scale(0.8); } to { opacity: 1; transform: none; } }
+
+/* The burst behind the text. */
+.stage-burst { position: absolute; left: 50%; top: 45%; width: min(90vmin, 560px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; }
+.stage-burst-rays {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--fx-glow) 0deg 7deg, transparent 7deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: stage-rays-in 0.5s ease-out both, stage-rays-spin 9s linear infinite;
+}
+.stage-label-out .stage-burst-rays { display: none; }
+.stage-label-six .stage-burst-rays { animation: stage-rays-in 0.5s ease-out both, stage-rays-spin 6s linear infinite; }
+.stage-burst-ring {
+  position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; border-radius: 50%; border: 6px solid var(--fx);
+  box-shadow: 0 0 18px var(--fx-glow), inset 0 0 18px var(--fx-glow); transform: translate(-50%, -50%) scale(0); opacity: 0;
+  animation: stage-ring 0.7s cubic-bezier(0.1, 0.7, 0.3, 1) 0.08s forwards;
+}
+.stage-burst-ring-2 { border-width: 3px; animation-delay: 0.22s; animation-duration: 0.9s; }
+.stage-spark {
+  position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 10px 3px var(--fx); opacity: 0;
+  animation: stage-spark 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) 0.1s forwards;
+}
+.stage-label-six .stage-spark { width: 13px; height: 13px; margin: -6.5px; animation-duration: 1s; }
+@keyframes stage-rays-in { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
+@keyframes stage-rays-spin { to { rotate: 360deg; } }
+@keyframes stage-ring {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.2); }
+}
+@keyframes stage-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.2); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--d) * 5.6)) scale(0.3); }
+}
+
+/* A flash of colour over the view, and a shake of the 3D scene for OUT!; FOUR! sways it and SIX! lifts it (below). */
+.stage-flash { position: absolute; inset: 0; pointer-events: none; animation: stage-flash 0.55s ease-out forwards; }
+.stage-flash-four { background: radial-gradient(ellipse at center, rgba(88, 166, 255, 0.45), rgba(88, 166, 255, 0) 70%); }
+.stage-flash-six { background: radial-gradient(ellipse at center, rgba(185, 140, 255, 0.55), rgba(185, 140, 255, 0) 72%); }
+.stage-flash-out { background: radial-gradient(ellipse at center, rgba(255, 60, 60, 0) 40%, rgba(200, 0, 0, 0.55) 100%); animation-duration: 0.9s; }
+@keyframes stage-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.stage:has(.stage-label-out) .stage-canvas { animation: stage-shake 0.5s ease-out; }
+@keyframes stage-punch { 0% { transform: scale(1); } 30% { transform: scale(1.035); } 100% { transform: scale(1); } }
+@keyframes stage-shake {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-9px, 4px) rotate(-0.6deg); }
+  30% { transform: translate(8px, -5px) rotate(0.5deg); }
+  45% { transform: translate(-6px, 3px); }
+  60% { transform: translate(4px, -2px); }
+  80% { transform: translate(-2px, 1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-letter, .stage-label-sub { animation: none !important; }
+  .stage-burst, .stage-flash { display: none; }
+  .stage:has(.stage-label) .stage-canvas { animation: none !important; }
+  .stage-label-four, .stage-label-six, .stage-label-out { animation: stage-fade 0.2s ease-out both; }
+}
+
 /* Gameplay pager: full-screen sections, one per swipe (src/components/GameplayPager.tsx) */
 .app-match { --topbar-h: 44px; }
 .app-match .topbar { height: var(--topbar-h); box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
@@ -872,6 +956,231 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .stage:has(.stage-final) .stage-label-wrap { display: none; }
 /* Offline: the title is a team name, so a little smaller. */
 .stage-final-long { font-size: clamp(2rem, 9vw, 4.6rem); max-width: 90%; }
+
+/* FOUR!: side to side, like the umpire waving the signal. Quick, so it plays out even when auto roll is fast. Letters sweep in from the side, the word swings left and
+   right, blue streaks swoosh across behind it, and the view sways (SIX! keeps the burst going up and out). */
+.stage-burst-swoosh { display: none; }
+.stage-label-four .stage-burst-rays, .stage-label-four .stage-burst-ring, .stage-label-four .stage-spark { display: none; }
+.stage-label-four .stage-burst-swoosh {
+  display: block; position: absolute; left: 50%; top: 50%; width: 85%; height: 9%; margin: -4.5% 0 0 -42.5%; border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--fx-glow) 30%, rgba(255, 255, 255, 0.9) 50%, var(--fx-glow) 70%, transparent);
+  filter: blur(2px); opacity: 0;
+  animation: stage-swoosh 0.45s ease-in-out 3;
+}
+.stage-label-four .stage-burst-swoosh-2 { top: 36%; width: 65%; margin-left: -32.5%; height: 6%; animation-delay: 0.1s; animation-direction: reverse; }
+.stage-label-four .stage-burst-swoosh-3 { top: 64%; width: 65%; margin-left: -32.5%; height: 6%; animation-delay: 0.17s; animation-direction: reverse; }
+@keyframes stage-swoosh {
+  0% { opacity: 0; transform: translateX(-60%) scaleX(0.4); }
+  25% { opacity: 1; }
+  50% { opacity: 1; transform: translateX(0) scaleX(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(60%) scaleX(0.4); }
+}
+.stage-label-four .stage-letter {
+  transform-origin: 50% 50%;
+  animation: stage-letter-swipe 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 35ms);
+}
+.stage-label-four .stage-label-text { animation: stage-four-wave 1.3s ease-in-out 0.28s both; }
+@keyframes stage-letter-swipe {
+  0% { opacity: 0; transform: translateX(-160%) skewX(-28deg); }
+  60% { opacity: 1; transform: translateX(14%) skewX(10deg); }
+  80% { transform: translateX(-5%) skewX(-4deg); }
+  100% { opacity: 1; transform: none; }
+}
+/* Three big waves, settling into a gentle sway. */
+@keyframes stage-four-wave {
+  0%, 100% { transform: none; }
+  10% { transform: translateX(-11%) rotate(-5deg); }
+  22% { transform: translateX(11%) rotate(5deg); }
+  34% { transform: translateX(-9%) rotate(-4deg); }
+  46% { transform: translateX(9%) rotate(4deg); }
+  58% { transform: translateX(-5%) rotate(-2deg); }
+  70% { transform: translateX(5%) rotate(2deg); }
+  85% { transform: translateX(-2%); }
+}
+.stage:has(.stage-label-four) .stage-canvas { animation: stage-sway 0.5s ease-in-out; }
+@keyframes stage-sway {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-10px) rotate(-0.4deg); }
+  45% { transform: translateX(10px) rotate(0.4deg); }
+  70% { transform: translateX(-5px); }
+  85% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-label-four .stage-label-text { animation: none; }
+}
+
+/* SIX!: both arms up, like the umpire's signal. Quick (about half FOUR!'s time), so it lands even when auto roll is fast. Letters shoot up from below, two purple swishes sweep upwards on
+   either side of the word, and the word and the view lift with them. */
+.stage-label-six .stage-burst-rays, .stage-label-six .stage-burst-ring, .stage-label-six .stage-spark { display: none; }
+.stage-label-six .stage-burst-swoosh.stage-burst-swoosh-3 { display: none; }
+.stage-label-six .stage-burst-swoosh {
+  display: block; position: absolute; top: 50%; left: 18%; width: 12%; height: 80%; margin: -40% 0 0 -6%; border-radius: 999px;
+  background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--fx) 80%, transparent) 25%, color-mix(in srgb, var(--fx) 55%, #fff) 50%, color-mix(in srgb, var(--fx) 80%, transparent) 75%, transparent);
+  box-shadow: 0 0 18px var(--fx-glow); filter: blur(1.5px); opacity: 0;
+  animation: stage-swish-up 0.45s ease-in-out 3;
+}
+.stage-label-six .stage-burst-swoosh-2 { left: 82%; }
+@keyframes stage-swish-up {
+  0% { opacity: 0; transform: translateY(55%) scaleY(0.4); }
+  25% { opacity: 1; }
+  50% { opacity: 1; transform: translateY(0) scaleY(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-55%) scaleY(0.4); }
+}
+.stage-label-six .stage-letter {
+  transform-origin: 50% 100%;
+  animation: stage-letter-rise 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 35ms);
+}
+.stage-label-six .stage-label-text { animation: stage-six-lift 1.35s ease-in-out 0.22s both; }
+@keyframes stage-letter-rise {
+  0% { opacity: 0; transform: translateY(150%) scaleY(1.5); }
+  60% { opacity: 1; transform: translateY(-14%) scaleY(1.1); }
+  80% { transform: translateY(4%) scaleY(0.94); }
+  100% { opacity: 1; transform: none; }
+}
+/* Three lifts with the swishes, getting smaller. */
+@keyframes stage-six-lift {
+  0%, 100% { transform: none; }
+  12% { transform: translateY(-12%) scale(1.06); }
+  33% { transform: translateY(2%); }
+  45% { transform: translateY(-9%) scale(1.04); }
+  66% { transform: translateY(1%); }
+  78% { transform: translateY(-5%) scale(1.02); }
+}
+.stage:has(.stage-label-six) .stage-canvas { animation: stage-lift 0.45s ease-out; }
+@keyframes stage-lift {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-8px) scale(1.02); }
+  55% { transform: translateY(3px); }
+  80% { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-label-six .stage-label-text { animation: none; }
+}
+
+/* End of match (StageFinalOverlay, both games): letters drop in; a win in gold over a burst with confetti, a loss
+   slamming down in red with the view shaking, then sagging. */
+.stage-final-head { position: relative; display: flex; justify-content: center; }
+.stage-final-head .stage-final-title { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.28em; }
+.stage-final-word { display: inline-flex; white-space: nowrap; }
+.stage-final-won, .stage-final-lost, .stage-final-tie { --fx: #ffd23a; --fx-glow: rgba(255, 210, 58, 0.5); }
+.stage-final-won .stage-final-title, .stage-final-lost .stage-final-title, .stage-final-tie .stage-final-title { animation: none; }
+/* The gold has to be on each letter: a moving letter would slip out from under its parent's clipped background. */
+.stage-final-won .stage-final-title { background: none; color: #ffd23a; }
+.stage-final-lost .stage-letter {
+  animation: stage-letter-slam 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both, stage-letter-sag 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 55ms), calc(1.1s + var(--i) * 120ms);
+}
+@keyframes stage-letter-sag { 0%, 100% { transform: none; } 50% { transform: translateY(5%) rotate(calc((var(--i) - 3) * 1deg)); } }
+.stage-final .stage-burst { top: 50%; }
+.stage-final-margin { animation: stage-sub-in 0.4s ease-out 0.45s both; }
+.stage-flash-won { background: radial-gradient(ellipse at center, rgba(255, 210, 58, 0.5), rgba(255, 210, 58, 0) 72%); }
+.stage:has(.stage-final-lost) .stage-canvas { animation: stage-shake 0.6s ease-out; }
+.stage:has(.stage-final-won) .stage-canvas { animation: stage-punch 0.5s ease-out; }
+/* ---- YOU WON: the full celebration ---- */
+/* A white flash on top of the gold one. */
+.stage-flash-white { background: #fff; animation: stage-flash-white 0.5s ease-out forwards; }
+@keyframes stage-flash-white { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+/* Gold letters slam in, then a shine ripples across them, letter by letter, over and over. */
+.stage-final-won .stage-letter {
+  background: linear-gradient(100deg, #f0a400 0%, #ffd23a 30%, #fffbe6 45%, #ffd23a 60%, #f0a400 100%);
+  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: stage-won-slam 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both, stage-won-shine 2.2s linear infinite, stage-letter-wave 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 70ms), calc(0.7s + var(--i) * 80ms), calc(1.2s + var(--i) * 90ms);
+}
+@keyframes stage-won-slam {
+  0% { opacity: 0; transform: translateY(-120%) scale(2.6) rotate(-12deg); filter: blur(3px); }
+  55% { opacity: 1; transform: translateY(8%) scale(0.9, 1.15); filter: none; }
+  75% { transform: translateY(-4%) scale(1.08, 0.92); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes stage-won-shine { from { background-position: 100% 0; } to { background-position: -200% 0; } }
+/* Sized from the overlay's own width (not the window's), so the title always fits the view it is on. */
+.stage-final-won { container-type: inline-size; }
+.stage-final-won .stage-final-title { font-size: clamp(2.4rem, 17cqi, 7.5rem); filter: drop-shadow(0 0 18px rgba(255, 200, 40, 0.55)); }
+.stage-final-won .stage-final-title.stage-final-long { font-size: clamp(1.8rem, 10.5cqi, 5rem); }
+/* Trophy bouncing in above the title. */
+.stage-final-trophy {
+  position: absolute; left: 50%; bottom: 100%; z-index: 2; font-size: clamp(2.2rem, 9vw, 4.2rem); line-height: 1;
+  filter: drop-shadow(0 0 14px rgba(255, 210, 58, 0.9)); transform: translateX(-50%);
+  animation: stage-trophy-in 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.45s both, stage-trophy-bob 1.8s ease-in-out 1.3s infinite;
+}
+@keyframes stage-trophy-in {
+  0% { opacity: 0; transform: translateX(-50%) translateY(60%) scale(0) rotate(-30deg); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1) rotate(0); }
+}
+@keyframes stage-trophy-bob { 0%, 100% { transform: translateX(-50%) rotate(-6deg); } 50% { transform: translateX(-50%) translateY(-8%) rotate(6deg) scale(1.06); } }
+/* A pulsing gold halo and a second ring of rays turning the other way. */
+.stage-final-halo {
+  position: absolute; left: 50%; top: 50%; width: min(70vmin, 440px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 220, 90, 0.55), rgba(255, 190, 40, 0.15) 45%, transparent 68%);
+  animation: stage-halo 1.6s ease-in-out 0.2s infinite both; pointer-events: none;
+}
+@keyframes stage-halo { 0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.9); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } }
+.stage-final-rays-2 {
+  position: absolute; left: 50%; top: 50%; width: min(110vmin, 700px); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; pointer-events: none;
+  background: repeating-conic-gradient(from 11deg, rgba(255, 240, 180, 0.35) 0deg 4deg, transparent 4deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 70%); mask: radial-gradient(circle, #000 10%, transparent 70%);
+  animation: stage-rays-in 0.6s ease-out 0.1s both, stage-rays-spin-back 14s linear infinite;
+}
+@keyframes stage-rays-spin-back { to { rotate: -360deg; } }
+.stage-final-won .stage-burst { width: min(100vmin, 640px); }
+/* Twinkling stars around the title. */
+.stage-twinkles { position: absolute; inset: -30% -10%; pointer-events: none; }
+.stage-twinkle {
+  position: absolute; color: #fff7cc; font-size: clamp(0.9rem, 3vw, 1.5rem); text-shadow: 0 0 8px #ffd23a, 0 0 16px #ffd23a; opacity: 0;
+  animation: stage-twinkle 1.4s ease-in-out var(--d) infinite;
+}
+@keyframes stage-twinkle { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(90deg); } }
+/* The margin slides up with a shine across it. */
+.stage-final-won .stage-final-margin {
+  position: relative; overflow: hidden; background: linear-gradient(180deg, rgba(60, 40, 0, 0.8), rgba(0, 0, 0, 0.7)); border: 1.5px solid rgba(255, 210, 58, 0.7);
+  animation: stage-sub-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.75s both;
+}
+.stage-final-won .stage-final-margin::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
+  animation: shine 3s ease-in-out 1.4s infinite;
+}
+/* Confetti: cannons from both bottom corners. Sizes are relative to the view. */
+.stage-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.stage-cannon { position: absolute; width: 9px; height: 14px; border-radius: 2px; background: var(--c); opacity: 0; }
+.stage-cannon { bottom: -16px; animation: stage-cannon var(--t) cubic-bezier(0.15, 0.75, 0.4, 1) var(--d) forwards; }
+.stage-cannon-l { left: 2%; }
+.stage-cannon-r { right: 2%; }
+@keyframes stage-cannon {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  35% { transform: translate(var(--tx), var(--ty)) rotate(calc(var(--r) * 0.4)); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--tx) * 1.4), 20cqh) rotate(var(--r)); }
+}
+/* Fireworks: a flash at the centre and sparks flying out in a ring, each burst a little after the last. */
+.stage-fireworks { position: absolute; inset: 0; pointer-events: none; }
+.stage-firework { position: absolute; width: 0; height: 0; }
+.stage-firework-core {
+  position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--c) 40%, transparent 70%); opacity: 0;
+  animation: stage-firework-core 0.6s ease-out var(--d) both;
+}
+@keyframes stage-firework-core { 0% { opacity: 0; transform: scale(0.2); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
+.stage-firework-spark {
+  position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 8px 3px var(--c); opacity: 0;
+  animation: stage-firework-spark 1.1s cubic-bezier(0.1, 0.8, 0.3, 1) var(--d) both;
+}
+@keyframes stage-firework-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.3); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(min(14vmin, 90px)) translateY(18px) scale(0.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-final .stage-letter, .stage-final-margin, .stage-final-trophy { animation: none !important; }
+  .stage-confetti, .stage-fireworks, .stage-twinkles, .stage-final-halo, .stage-final-rays-2, .stage-final .stage-burst, .stage-final .stage-flash { display: none; }
+  .stage:has(.stage-final) .stage-canvas { animation: none !important; }
+}
 /* Offline Leave: a full-size button, easy to hit. */
 .play-leave-big { padding: 8px 18px; font-size: 1rem; font-weight: 600; }
 /* Between innings: what the first innings made, in white. */
