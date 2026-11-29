@@ -7,11 +7,10 @@ import { BallChip, BattingCard, BowlingCard, InningsTabs } from '../components/S
 import { BALLS_PER_OVER, bowlerOptions, currentInnings, getTeam, oversLimit } from '../engine/match';
 import { battingCard, bowlingCard, formatOvers, ratio } from '../engine/stats';
 import type { Ball, MatchState } from '../engine/types';
-import { Presence } from './OnlineRoom';
 import { AutoToggles } from './AutoToggles';
 import type { Auto, MatchEvent } from './events';
 import { goHome } from './nav';
-import { isBot, type RoomView } from './protocol';
+import { isBot, type RoomView, type SeatView } from './protocol';
 import { BotMark } from './BotMark';
 import { PICK_MS, ROLL_MS, suggestBowler } from './room';
 import { nextBatterOptions } from './rules';
@@ -25,6 +24,7 @@ import { MatchStage, usePrefersReducedMotion } from '../components/MatchStage';
 import { GameplayPager, useMedia, type PagerSection } from '../components/GameplayPager';
 import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { firstInningsLine } from '../components/inningsBreak';
+import { ScoreTicker } from '../components/ScoreTicker';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
 import type { Speed } from '../match3d/timing';
@@ -260,7 +260,7 @@ export function OnlineMatch() {
         </div>
         <div className="sb-main">
           <div className="sb-score">
-            {inn.runs}/{inn.wickets}
+            <ScoreTicker runs={inn.runs} wickets={inn.wickets} inningsKey={curIdx} flash={flash} />
             <span className="sb-overs">{formatOvers(inn.legalBalls)}/{limit} ov</span>
           </div>
           <div className="sb-sub">
@@ -341,12 +341,8 @@ export function OnlineMatch() {
         <div className="play-top-main">
           {scoreboard}
           <div className="on-players small">
-            <span><Presence seat={me} /> {me.nickname} (you)</span>
-            <span>
-              <Presence seat={opponent} /> {opponent.nickname}
-              <BotMark ownerId={opponent.ownerId} />
-              {opponent.auto.roll && !isBot(opponent.ownerId) ? ' · auto roll on' : ''}
-            </span>
+            <PlayerTag seat={me} side="me" />
+            <PlayerTag seat={opponent} side="them" />
           </div>
           {!live && <button className="btn play-home play-leave-big on-home-btn" onClick={leave}>← Online home</button>}
         </div>
@@ -441,6 +437,28 @@ function TurnBanner({ view, busy }: { view: RoomView; busy: boolean }) {
       <span aria-live="polite">{mine ? me : them}</span>
       <Countdown to={clock.deadline} max={(picking ? PICK_MS : ROLL_MS) / 1000} />
     </div>
+  );
+}
+
+/**
+ * A player's tag over the field: a badge in their team's colour with their initial (and whether they are
+ * connected), their name, and a chip: YOU on yours, BOT or AUTO on the opponent's. Yours sits on the left,
+ * theirs mirrored on the right.
+ */
+function PlayerTag({ seat, side }: { seat: SeatView; side: 'me' | 'them' }) {
+  const color = seat.team?.color ?? '#3a6ea5';
+  const chip = side === 'me' ? 'YOU' : isBot(seat.ownerId) ? null : seat.auto.roll ? 'AUTO' : null;
+  return (
+    <span className={`on-tag on-tag-${side}`} style={{ ['--tag' as string]: color }}>
+      <span className="on-tag-badge" aria-hidden>
+        {[...seat.nickname.trim()][0]?.toUpperCase() ?? '?'}
+        <span className={`on-tag-dot ${seat.connected ? 'on-tag-here' : ''}`} title={seat.connected ? 'Connected' : 'Not connected'} />
+      </span>
+      <span className="on-tag-name">{seat.nickname}</span>
+      {chip && <span className={`on-tag-chip on-tag-chip-${chip.toLowerCase()}`}>{chip}</span>}
+      {side === 'them' && <BotMark ownerId={seat.ownerId} />}
+      <span className="sr-only">{side === 'me' ? ' (you)' : ''}{seat.connected ? '' : ', not connected'}{chip === 'AUTO' ? ', auto roll on' : ''}</span>
+    </span>
   );
 }
 

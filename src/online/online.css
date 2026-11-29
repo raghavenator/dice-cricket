@@ -295,3 +295,48 @@ a.title-item { box-sizing: border-box; }
 /* After a match: "← Online home", full size (as offline's Leave) with a light outline so it is easy to find and tap. */
 .on-home-btn { border: 1.5px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.6); min-height: 44px; }
 .on-home-btn:hover, .on-home-btn:focus-visible { border-color: rgba(255, 255, 255, 0.85); background: rgba(0, 0, 0, 0.72); }
+
+/* Over the field: player tags, yours on the left and your opponent's mirrored at the far right. */
+.play-top-main .on-players { align-self: stretch; justify-content: space-between; flex-wrap: nowrap; gap: 8px; padding: 0; background: none; }
+.on-tag {
+  --tag: #3a6ea5;
+  position: relative; display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 50%;
+  padding: 3px 12px 3px 3px; border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tag) 55%, rgba(0, 0, 0, 0.75)), rgba(0, 0, 0, 0.6) 75%);
+  border: 1.5px solid color-mix(in srgb, var(--tag) 70%, #fff);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #fff; animation: on-tag-in-left 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.on-tag-them {
+  flex-direction: row-reverse; padding: 3px 3px 3px 12px;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--tag) 55%, rgba(0, 0, 0, 0.75)), rgba(0, 0, 0, 0.6) 75%);
+  animation-name: on-tag-in-right; animation-delay: 0.08s;
+}
+.on-tag-badge {
+  position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tag) 60%, #fff), var(--tag) 60%, color-mix(in srgb, var(--tag) 70%, #000));
+  border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 0.85rem; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+/* Connected or not: a dot on the badge's corner, glowing while they are here. */
+.on-tag-dot {
+  position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--chip-w); border: 2px solid #10261a;
+}
+.on-tag-here { background: #3ddc6b; box-shadow: 0 0 6px 1px rgba(61, 220, 107, 0.8); animation: on-tag-live 2.4s ease-in-out infinite; }
+.on-tag-them .on-tag-dot { right: auto; left: -3px; }
+.on-tag-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 0.82rem; letter-spacing: 0.03em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.on-tag-chip {
+  flex: none; padding: 0 6px; border-radius: 5px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.6;
+  background: #ffd23a; color: #3b2a00;
+}
+.on-tag-chip-auto { background: rgba(255, 255, 255, 0.85); color: #1d2b22; }
+.on-tag .on-bot { margin: 0; flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes on-tag-in-left { from { opacity: 0; transform: translateX(-24px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes on-tag-in-right { from { opacity: 0; transform: translateX(24px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes on-tag-live { 50% { box-shadow: 0 0 10px 3px rgba(61, 220, 107, 0.55); } }
+@media (prefers-reduced-motion: reduce) { .on-tag, .on-tag-here { animation: none; } }
