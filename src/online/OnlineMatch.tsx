@@ -344,11 +344,12 @@ export function OnlineMatch() {
             <PlayerTag seat={me} side="me" />
             <PlayerTag seat={opponent} side="them" />
           </div>
-          {!live && <button className="btn play-home play-leave-big on-home-btn" onClick={leave}>← Online home</button>}
+          {/* Once the result panel is up it has this button; until then (the last ball's clip) it floats here. */}
+          {!live && !(m.result && !busy) && <button className="btn play-home play-leave-big on-home-btn" onClick={leave}>← Online home</button>}
         </div>
       </div>
       <div className="play-dock">
-        {m.result && !busy && <ResultBanner view={view} m={m} />}
+        {m.result && !busy && <ResultBanner view={view} m={m} onHome={leave} />}
         {live && (
           <>
             <TurnBanner view={view} busy={busy} />
@@ -462,7 +463,7 @@ function PlayerTag({ seat, side }: { seat: SeatView; side: 'me' | 'them' }) {
   );
 }
 
-function ResultBanner({ view, m }: { view: RoomView; m: MatchState }) {
+function ResultBanner({ view, m, onHome }: { view: RoomView; m: MatchState; onHome: () => void }) {
   const send = useOnline((s) => s.send);
   const fatal = useOnline((s) => s.fatal);
   const saved = useOnline((s) => s.saved);
@@ -479,10 +480,9 @@ function ResultBanner({ view, m }: { view: RoomView; m: MatchState }) {
   const asked = opponent.wantsRematch && !me.wantsRematch && !opponent.left && opponent.connected && fatal === null;
   return (
     <section className="result-banner">
-      <div>
-        <div className="result-title">
-          {m.result?.kind === 'tie' ? '🤝' : won ? '🏆' : '🏏'} {m.result?.text}
-        </div>
+      {/* The result itself is already on the field and in the commentary, so the way home takes its place. */}
+      <div className="on-result-side">
+        <button className="btn play-leave-big on-home-btn" onClick={onHome}>← Online home</button>
         <div className="muted small">
           {m.result?.kind === 'tie' ? 'It was a tie.' : won ? 'You won!' : 'You lost.'} {note}{' '}
           {saved === 'yes' ? 'Saved to your online matches.' : saved === 'failed' ? 'Could not be saved in this browser.' : 'Saving…'}

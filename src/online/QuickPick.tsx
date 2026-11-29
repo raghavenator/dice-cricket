@@ -112,6 +112,17 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
             </button>
           ))}
         </div>
+        {/* Ready comes before the batting order, glowing and shining, so it is the obvious next step; the order is optional. */}
+        <button
+          className="title-item title-featured on-ready-cta"
+          style={{ ['--cta' as string]: team.color }}
+          disabled={nameBad || busy || problem !== null || lineup?.teamId !== team.id}
+          onClick={() => void ready()}
+        >
+          <span className="title-shine" aria-hidden />
+          {busy ? 'Searching…' : 'Ready'}
+        </button>
+        {nameBad && <p className="on-hint">Choose a name to play.</p>}
         {lineup?.teamId === team.id && (
           <div className="on-quick-lineup">
             <LineupEditor
@@ -126,11 +137,7 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
             {problem && <p className="on-error" role="alert">{problem}</p>}
           </div>
         )}
-        <button className="title-item" disabled={nameBad || busy || problem !== null || lineup?.teamId !== team.id} onClick={() => void ready()}>
-          {busy ? 'Searching…' : 'Ready'}
-        </button>
         <button className="title-item on-back" onClick={goHome}>← Back</button>
-        {nameBad && <p className="on-hint">Choose a name to play.</p>}
         {error && <p className="on-error" role="alert">{error}</p>}
       </MenuPage>
     </div>
