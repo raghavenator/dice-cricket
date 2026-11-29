@@ -4,7 +4,7 @@ import { Commentary } from '../components/Commentary';
 import { Die } from '../components/Die';
 import { ScorecardOrderToggle } from '../components/ScorecardOrder';
 import { BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
-import { bowlerOptions, currentInnings, getTeam } from '../engine/match';
+import { BALLS_PER_OVER, bowlerOptions, currentInnings, getTeam } from '../engine/match';
 import { battingCard, bowlingCard, formatOvers } from '../engine/stats';
 import type { Ball, MatchState } from '../engine/types';
 import { AutoToggles } from './AutoToggles';
@@ -25,6 +25,7 @@ import { GameplayPager, useMedia, type PagerSection } from '../components/Gamepl
 import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { firstInningsLine } from '../components/inningsBreak';
 import { VersusScoreboard } from '../components/VersusScoreboard';
+import { CommentaryFeed, GamePad, PadMore, PadSheet, PickList } from '../components/GamePad';
 import { StageFinalOverlay } from '../components/StageFinalOverlay';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
@@ -224,10 +225,14 @@ export function OnlineMatch() {
   const batTeam = getTeam(m, inn.battingTeamId);
   const batting = batTeam.id.startsWith(`${me.ownerId}/`);
 
-  const leave = () => {
-    if (live && !confirm('Leave the match? Your opponent wins by forfeit.')) return;
-    void useOnline.getState().leave().then(goHome);
-  };
+  // Leaving a live match forfeits it, so it asks first, in the game itself: some browsers (in-app ones especially)
+  // block confirm() pop-ups and answer "Cancel", which left the button doing nothing.
+  const [askLeave, setAskLeave] = useState(false);
+  const leaveNow = () => void useOnline.getState().leave().then(goHome);
+  const leave = () => (live ? setAskLeave(true) : leaveNow());
+  useEffect(() => {
+    if (!live) setAskLeave(false);
+  }, [live]);
 
   const waitingNow = waitingFor(m);
   const final = showFinal && m.result ? finalResult(m.result, me.ownerId) : null;
@@ -238,20 +243,21 @@ export function OnlineMatch() {
 
   const dice = (
     <div className="play-dice" title="1·2·3·4·6 = runs | 5 = wicket check (4+ out, 3 or less dot)">
-      <div className="die-slot">
-        <Die value={d1.v} rollId={d1.id} duration={diceMs.d1} size={wide ? 64 : 46} />
-        {wide && <span className="small muted">Delivery</span>}
-      </div>
-      <div className={`die-slot ${showCheck ? '' : 'die-slot-off'}`}>
-        <Die value={d2.v} rollId={d2.id} duration={diceMs.d2} size={wide ? 46 : 36} tone="check" dim={!showCheck} />
-        {wide && <span className="small muted">Wicket check</span>}
-      </div>
+      <Die value={d1.v} rollId={d1.id} duration={diceMs.d1} size={wide ? 87 : 63} />
+      <span className={`die-slot ${showCheck ? '' : 'die-slot-off'}`} title="Wicket check">
+        <Die value={d2.v} rollId={d2.id} duration={diceMs.d2} size={wide ? 69 : 51} tone="check" dim={!showCheck} />
+      </span>
     </div>
   );
   const showRoll = live && batting && !picking;
   const rollButton = (
-    <button className="btn btn-primary btn-roll" disabled={!canRoll} onClick={() => rollRef.current()} title="Space">{rollLabel}</button>
+    <button className="pad-roll" disabled={!canRoll} onClick={() => rollRef.current()} title="Roll (Space)">
+      <span className={`pad-roll-label ${!me.auto.roll && busy ? 'pad-roll-long' : ''}`}>{me.auto.roll ? 'Auto' : busy ? 'Rolling' : 'Roll'}</span>
+    </button>
   );
+  const pickTimer = turn && clock.deadline !== null ? { ms: clock.deadline - now, key: clock.deadline } : undefined;
+  const lastBall = inn.balls[inn.balls.length - 1];
+  const outName = lastBall?.wicket ? batTeam.players.find((p) => p.id === lastBall.batterId)?.name : undefined;
 
   const stageSection = (
     <div className="play">
@@ -296,45 +302,64 @@ export function OnlineMatch() {
           {!live && !(m.result && !busy) && <button className="btn play-home play-leave-big on-home-btn" onClick={leave}>← Online home</button>}
         </div>
       </div>
-      <div className="play-dock">
-        {m.result && !busy && <ResultBanner view={view} m={m} onHome={leave} />}
-        {live && (
+      <GamePad
+        dice={dice}
+        sheet={
+          askLeave && live ? (
+            <PadSheet tone="wicket" kicker="Leave match" title="Leave and forfeit?">
+              <p className="pad-sheet-note">{opponent.nickname} wins the match if you leave now.</p>
+              <div className="pad-sheet-actions">
+                <button className="btn" onClick={() => setAskLeave(false)} autoFocus>Keep playing</button>
+                <button className="btn btn-danger" onClick={leaveNow}>Leave match</button>
+              </div>
+            </PadSheet>
+          ) : m.result && !busy ? (
+            <ResultBanner view={view} m={m} onHome={leave} />
+          ) : live && picking && turn?.kind === 'bowler' ? (
+            <BowlerPicker m={m} suggested={suggestBowler(m, me.ownerId, view.lineup)} disabled={waiting} timer={pickTimer} onPick={(playerId) => ask({ t: 'chooseBowler', playerId })} />
+          ) : live && picking && turn?.kind === 'batter' ? (
+            <BatterPicker m={m} out={outName} disabled={waiting} timer={pickTimer} onPick={(playerId) => ask({ t: 'chooseBatter', playerId })} />
+          ) : null
+        }
+        feed={
           <>
-            <TurnBanner view={view} busy={busy} />
-            {clock.paused && clock.claimAt !== null && (
-              <button className="btn" disabled={now < clock.claimAt} onClick={() => ask({ t: 'claimWin' })}>
+            <CommentaryFeed lines={commentary} max={wide ? 3 : 2} empty={`${m.tossText}.`} />
+            {live && <TurnBanner view={view} busy={busy} />}
+            {live && clock.paused && clock.claimAt !== null && (
+              <button className="btn pad-claim" disabled={now < clock.claimAt} onClick={() => ask({ t: 'claimWin' })}>
                 {now < clock.claimAt ? `Claim the win in ${secondsLeft(clock.claimAt, now)}s` : 'Claim the win'}
               </button>
             )}
-            {picking && turn?.kind === 'bowler' && (
-              <BowlerPicker m={m} suggested={suggestBowler(m, me.ownerId, view.lineup)} disabled={waiting} onPick={(playerId) => ask({ t: 'chooseBowler', playerId })} />
-            )}
-            {picking && turn?.kind === 'batter' && (
-              <BatterPicker m={m} disabled={waiting} onPick={(playerId) => ask({ t: 'chooseBatter', playerId })} />
-            )}
           </>
-        )}
-        {wide && dice}
-        <div className="play-row">
-          {!wide && dice}
-          {showRoll ? rollButton : <span className="small muted play-spacer">{live && !picking ? 'Tap the field to skip' : ''}</span>}
-        </div>
-        {live && (() => {
-          const more = (
+        }
+        actions={
+          live && (
             <>
-              <AutoToggles auto={me.auto} show={['roll', 'batter', 'bowler']} />
-              <button className="btn btn-ghost btn-sm play-forfeit" onClick={leave}>Leave match (forfeit)</button>
+              <PadMore label="Auto settings and leave">
+                <AutoToggles auto={me.auto} show={['roll', 'batter', 'bowler']} />
+                <button className="btn btn-ghost btn-sm play-forfeit" data-close onClick={leave}>Leave match (forfeit)</button>
+              </PadMore>
+              {/* Off: gold, glowing and shining to invite a tap (as offline). On: plain, so it does not distract from play. */}
+              <button
+                className={`pad-btn pad-auto ${me.auto.roll ? 'pad-btn-on' : 'play-auto'}`}
+                aria-pressed={me.auto.roll}
+                title="Rolls for you when you are batting"
+                onClick={() => send({ t: 'setAuto', what: 'roll', on: !me.auto.roll })}
+              >
+                {me.auto.roll ? (
+                  <>⏸ Auto on</>
+                ) : (
+                  <>
+                    <span className="play-auto-shine" aria-hidden />
+                    <span className="play-auto-icon" aria-hidden>▶</span> Auto
+                  </>
+                )}
+              </button>
+              {showRoll && rollButton}
             </>
-          );
-          return wide ? more : (
-            <details className="play-more">
-              <summary className="small">More: auto settings, leave</summary>
-              {more}
-            </details>
-          );
-        })()}
-        <Commentary lines={commentary} empty={<p className="muted small">{m.tossText}.</p>} />
-      </div>
+          )
+        }
+      />
     </div>
   );
 
@@ -346,7 +371,15 @@ export function OnlineMatch() {
   );
   const tables: PagerSection = {
     id: 'tables', label: 'Scorecard', scroll: true,
-    content: <div className="pager-inner">{tabs}<BattingCard m={m} idx={shownIdx} /><BowlingCard m={m} idx={shownIdx} /></div>,
+    content: (
+      <div className="pager-inner">
+        {tabs}
+        <BattingCard m={m} idx={shownIdx} />
+        <BowlingCard m={m} idx={shownIdx} />
+        <h3 className="pager-sub">Commentary</h3>
+        <Commentary lines={commentary} empty={<p className="muted small">{m.tossText}.</p>} />
+      </div>
+    ),
   };
   const graphs: PagerSection = {
     id: 'graphs', label: 'Graphs', scroll: true,
@@ -367,9 +400,8 @@ function TurnBanner({ view, busy }: { view: RoomView; busy: boolean }) {
   const opponent = view.you === 'host' ? view.guest! : view.host;
   if (status !== 'open') return <div className="on-turn">Reconnecting…</div>;
   if (clock.paused) return <div className="on-turn">Paused. Waiting for {opponent.nickname} to reconnect…</div>;
-  // Nothing to say: an invisible stand-in that keeps the banner's space on desktop, so the Roll button under it
-  // stays in one place (on phones it takes no space).
-  const idle = <div className="on-turn on-turn-idle" aria-hidden><span>&nbsp;</span><span className="on-count">0s</span></div>;
+  // Nothing to say (the controls sit in fixed places, so nothing needs holding open).
+  const idle = null;
   if (busy || !clock.turn) return idle;
   const mine = clock.turn.seat === view.you;
   const { kind } = clock.turn;
@@ -429,7 +461,7 @@ function ResultBanner({ view, m, onHome }: { view: RoomView; m: MatchState; onHo
   // The opponent has asked for a rematch and is waiting on you.
   const asked = opponent.wantsRematch && !me.wantsRematch && !opponent.left && opponent.connected && fatal === null;
   return (
-    <section className="result-banner">
+    <section className="result-banner pad-sheet">
       {/* The result itself is already on the field and in the commentary, so the way home takes its place. */}
       <div className="on-result-side">
         <button className="btn play-leave-big on-home-btn" onClick={onHome}>← Online home</button>
@@ -451,52 +483,66 @@ function ResultBanner({ view, m, onHome }: { view: RoomView; m: MatchState; onHo
   );
 }
 
-function BowlerPicker({ m, suggested, disabled, onPick }: {
-  m: MatchState; suggested: string; disabled: boolean; onPick: (id: string) => void;
+function BowlerPicker({ m, suggested, disabled, timer, onPick }: {
+  m: MatchState; suggested: string; disabled: boolean; timer?: { ms: number; key: number }; onPick: (id: string) => void;
 }) {
   const rows = bowlingCard(m, m.innings.length - 1);
+  const inn = currentInnings(m);
   // Suggested first, then marked bowlers.
   const rank = (id: string, marked: boolean) => (id === suggested ? 0 : marked ? 1 : 2);
   const opts = [...bowlerOptions(m)].sort((a, b) => rank(a.player.id, a.player.bowler) - rank(b.player.id, b.player.bowler));
   return (
-    <div className="picker">
-      <div className="picker-head"><b>Who bowls this over?</b></div>
-      <div className="picker-list">
-        {opts.map((o) => {
+    <PadSheet
+      kicker={`Over ${Math.floor(inn.legalBalls / BALLS_PER_OVER) + 1}`}
+      title="Choose your bowler"
+      aside={<Countdown to={timer?.key ?? null} />}
+      timer={timer}
+    >
+      <PickList
+        label="Bowlers"
+        rows={opts.map((o) => {
           const r = rows.find((x) => x.playerId === o.player.id);
-          const first = o.player.id === suggested;
-          return (
-            <button
-              key={o.player.id}
-              className={`picker-item ${first ? 'on-suggested' : ''}`}
-              disabled={disabled || !o.eligible}
-              onClick={() => onPick(o.player.id)}
-              title={o.reason}
-            >
-              <span>{o.player.name}{o.player.bowler ? ' 🎯' : ''}{first ? ' · next' : ''}</span>
-              <span className="muted small">
-                {r ? `${formatOvers(r.balls)}-${r.maidens}-${r.runs}-${r.wickets}` : '—'}
-                {o.reason ? ` · ${o.reason}` : ''}
-              </span>
-            </button>
-          );
+          return {
+            id: o.player.id,
+            name: o.player.name,
+            bowler: o.player.bowler,
+            stat: r ? `${formatOvers(r.balls)}-${r.maidens}-${r.runs}-${r.wickets}` : '',
+            note: o.reason ?? (o.player.id === suggested ? 'suggested' : undefined),
+            suggested: o.player.id === suggested,
+            disabled: disabled || !o.eligible,
+            onPick: () => onPick(o.player.id),
+          };
         })}
-      </div>
-    </div>
+      />
+    </PadSheet>
   );
 }
 
-function BatterPicker({ m, disabled, onPick }: { m: MatchState; disabled: boolean; onPick: (id: string) => void }) {
+function BatterPicker({ m, out, disabled, timer, onPick }: {
+  m: MatchState; out?: string; disabled: boolean; timer?: { ms: number; key: number }; onPick: (id: string) => void;
+}) {
+  const first = currentInnings(m).nextIn;
   return (
-    <div className="picker">
-      <div className="picker-head"><b>Who bats next?</b></div>
-      <div className="picker-list">
-        {nextBatterOptions(m).map((p, i) => (
-          <button key={p.id} className={`picker-item ${i === 0 ? 'on-suggested' : ''}`} disabled={disabled} onClick={() => onPick(p.id)}>
-            <span>{p.name}{p.bowler ? ' 🎯' : ''}{i === 0 ? ' · next' : ''}</span>
-          </button>
-        ))}
-      </div>
-    </div>
+    <PadSheet
+      tone="wicket"
+      kicker={out ? `${out} is out` : 'Wicket'}
+      title="Who bats next?"
+      aside={<Countdown to={timer?.key ?? null} />}
+      timer={timer}
+    >
+      <PickList
+        label="Batters"
+        rows={nextBatterOptions(m).map((p, i) => ({
+          id: p.id,
+          no: first + i,
+          name: p.name,
+          bowler: p.bowler,
+          note: i === 0 ? 'next in' : undefined,
+          suggested: i === 0,
+          disabled,
+          onPick: () => onPick(p.id),
+        }))}
+      />
+    </PadSheet>
   );
 }

@@ -16,6 +16,7 @@ import { useDeliveryTimeline } from '../components/useDeliveryTimeline';
 import { offlineFinal } from '../components/stageFinal';
 import { firstInningsLine } from '../components/inningsBreak';
 import { VersusScoreboard } from '../components/VersusScoreboard';
+import { CommentaryFeed, GamePad, PadMore, PadSheet, PickList } from '../components/GamePad';
 import { StageFinalOverlay } from '../components/StageFinalOverlay';
 import { deliveryFor, waitingFor } from '../match3d/fromMatch';
 import type { Kits } from '../match3d/kits';
@@ -266,22 +267,20 @@ export function MatchScreen() {
 
   const dice = (
     <div className="play-dice" title="1·2·3·4·6 = runs | 5 = wicket check (4+ out, 3 or less dot)">
-      <div className="die-slot">
-        <Die value={d1.v} rollId={d1.id} duration={diceMs.d1} size={wide ? 64 : 46} />
-        {wide && <span className="small muted">Delivery</span>}
-      </div>
-      <div className={`die-slot ${showCheck ? '' : 'die-slot-off'}`}>
-        <Die value={d2.v} rollId={d2.id} duration={diceMs.d2} size={wide ? 46 : 36} tone="check" dim={!showCheck} />
-        {wide && <span className="small muted">Wicket check</span>}
-      </div>
+      <Die value={d1.v} rollId={d1.id} duration={diceMs.d1} size={wide ? 87 : 63} />
+      <span className={`die-slot ${showCheck ? '' : 'die-slot-off'}`} title="Wicket check">
+        <Die value={d2.v} rollId={d2.id} duration={diceMs.d2} size={wide ? 69 : 51} tone="check" dim={!showCheck} />
+      </span>
     </div>
   );
 
   const rollButton = (
-    <button className="btn btn-primary btn-roll" onClick={roll} disabled={busy || pickNeeded} title="Space">{rollLabel}</button>
+    <button className="pad-roll" onClick={roll} disabled={busy || pickNeeded} title="Roll (Space)">
+      <span className={`pad-roll-label ${busy ? 'pad-roll-long' : ''}`}>{busy ? 'Rolling' : 'Roll'}</span>
+    </button>
   );
 
-  // Settings and less-used controls, folded away on phones.
+  // Settings and less-used controls, in the ⋯ menu.
   const more = (
     <>
       <div className="auto-row">
@@ -345,46 +344,42 @@ export function MatchScreen() {
           <button className="btn play-home play-leave-big" onClick={leave} title="The match is saved; resume any time">← Leave</button>
         </div>
       </div>
-      <div className="play-dock">
-        {m.result ? (
-          <section className="result-banner">
-            <div>
-              <div className="result-title">🏆 {m.result.text}</div>
-              <div className="muted small">{live.saved ? 'Saved to stats.' : 'Saving…'} Swipe down for the full scorecard.</div>
-            </div>
-            <button className="btn btn-primary" onClick={closeLive}>
-              {live.tournamentId ? 'Back to tournament' : live.seriesId ? 'Back to series' : 'Finish'}
-            </button>
-          </section>
-        ) : (
-          <>
-            {pickNeeded && !busy && <BowlerPicker m={m} onPick={(id) => updateLive(setBowler(m, id))} />}
-            {wide && dice}
-            <div className="play-row">
-              {!wide && dice}
-              {rollButton}
-              {/* Off: a gold button that glows and shines to invite a tap. On: plain, so it does not distract from play. */}
-              <button className={`btn ${auto ? 'btn-on' : 'play-auto'}`} onClick={toggleAuto} title="A" aria-pressed={auto}>
+      <GamePad
+        dice={dice}
+        sheet={
+          m.result ? (
+            <PadSheet
+              kicker="Result"
+              title={m.result.text}
+              aside={<button className="btn btn-primary" onClick={closeLive}>{live.tournamentId ? 'Back to tournament' : live.seriesId ? 'Back to series' : 'Finish'}</button>}
+            >
+              <p className="pad-sheet-note">{live.saved ? 'Saved to stats.' : 'Saving…'} Swipe down for the full scorecard.</p>
+            </PadSheet>
+          ) : pickNeeded && !busy ? (
+            <BowlerPicker m={m} onPick={(id) => updateLive(setBowler(m, id))} />
+          ) : null
+        }
+        feed={<CommentaryFeed lines={commentary} max={wide ? 3 : 2} empty={`${m.tossText}. Press Roll (or Space) to bowl.`} />}
+        actions={
+          !m.result && (
+            <>
+              <PadMore label="Auto, speed and simulate">{more}</PadMore>
+              {/* Off: gold, glowing and shining to invite a tap. On: plain, so it does not distract from play. */}
+              <button className={`pad-btn pad-auto ${auto ? 'pad-btn-on' : 'play-auto'}`} onClick={toggleAuto} title="Auto-roll (A)" aria-pressed={auto}>
                 {auto ? (
-                  <>⏸{wide ? ' Stop auto' : ''}</>
+                  <>⏸ Stop</>
                 ) : (
                   <>
                     <span className="play-auto-shine" aria-hidden />
-                    <span className="play-auto-icon" aria-hidden>▶</span> {wide ? 'Auto-roll' : 'Auto'}
+                    <span className="play-auto-icon" aria-hidden>▶</span> Auto
                   </>
                 )}
               </button>
-            </div>
-            {wide ? more : (
-              <details className="play-more">
-                <summary className="small">More: auto, speed, simulate</summary>
-                {more}
-              </details>
-            )}
-          </>
-        )}
-        <Commentary lines={commentary} empty={<p className="muted small">{m.tossText}. Press Roll (or Space) to bowl.</p>} />
-      </div>
+              {rollButton}
+            </>
+          )
+        }
+      />
     </div>
   );
 
@@ -396,7 +391,15 @@ export function MatchScreen() {
   );
   const tables: PagerSection = {
     id: 'tables', label: 'Scorecard', scroll: true,
-    content: <div className="pager-inner">{tabs}<BattingCard m={m} idx={shownIdx} /><BowlingCard m={m} idx={shownIdx} /></div>,
+    content: (
+      <div className="pager-inner">
+        {tabs}
+        <BattingCard m={m} idx={shownIdx} />
+        <BowlingCard m={m} idx={shownIdx} />
+        <h3 className="pager-sub">Commentary</h3>
+        <Commentary lines={commentary} empty={<p className="muted small">{m.tossText}.</p>} />
+      </div>
+    ),
   };
   const graphs: PagerSection = {
     id: 'graphs', label: 'Graphs', scroll: true,
@@ -412,34 +415,29 @@ export function MatchScreen() {
 }
 
 function BowlerPicker({ m, onPick }: { m: MatchState; onPick: (id: string) => void }) {
-  const opts = bowlerOptions(m);
   const rows = bowlingCard(m, m.innings.length - 1);
+  const overNo = Math.floor(currentInnings(m).legalBalls / BALLS_PER_OVER) + 1;
   return (
-    <div className="picker">
-      <div className="picker-head">
-        <b>Who bowls the next over?</b>
-        <button className="btn btn-sm" onClick={() => onPick(pickAutoBowler(m))}>Auto-pick</button>
-      </div>
-      <div className="picker-list">
-        {opts.map((o) => {
+    <PadSheet
+      kicker={`Over ${overNo} · ${getTeam(m, currentInnings(m).bowlingTeamId).name}`}
+      title="Choose a bowler"
+      aside={<button className="pad-link" onClick={() => onPick(pickAutoBowler(m))}>Pick for me</button>}
+    >
+      <PickList
+        label="Bowlers"
+        rows={bowlerOptions(m).map((o) => {
           const r = rows.find((x) => x.playerId === o.player.id);
-          return (
-            <button
-              key={o.player.id}
-              className={`picker-item ${o.player.bowler ? 'is-bowler' : ''}`}
-              disabled={!o.eligible}
-              onClick={() => onPick(o.player.id)}
-              title={o.reason}
-            >
-              <span>{o.player.name}{o.player.bowler ? ' 🎯' : ''}</span>
-              <span className="muted small">
-                {r ? `${formatOvers(r.balls)}-${r.maidens}-${r.runs}-${r.wickets}` : '—'}
-                {o.reason ? ` · ${o.reason}` : ''}
-              </span>
-            </button>
-          );
+          return {
+            id: o.player.id,
+            name: o.player.name,
+            bowler: o.player.bowler,
+            stat: r ? `${formatOvers(r.balls)}-${r.maidens}-${r.runs}-${r.wickets}` : '',
+            note: o.reason,
+            disabled: !o.eligible,
+            onPick: () => onPick(o.player.id),
+          };
         })}
-      </div>
-    </div>
+      />
+    </PadSheet>
   );
 }

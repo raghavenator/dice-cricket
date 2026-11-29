@@ -322,12 +322,6 @@ input.text { padding: 6px 10px; width: 100%; max-width: 420px; }
 .comm-six { color: var(--comm-six); text-shadow: 0 0 8px rgba(185, 140, 255, 0.55); }
 .comm-out { color: var(--comm-out); text-shadow: 0 0 8px rgba(255, 92, 92, 0.6); }
 
-.picker { border: 2px solid var(--accent); border-radius: 10px; padding: 10px; background: var(--surface-2); }
-.picker-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.picker-list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
-.picker-item { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; text-align: left; }
-.picker-item:hover:not(:disabled) { border-color: var(--accent); }
-.picker-item:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .footer-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 
@@ -866,33 +860,156 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .play-top > * { pointer-events: auto; }
 .play-top .scoreboard { flex: 1; padding: 8px 12px; gap: 6px 14px; background: linear-gradient(110deg, rgba(20, 61, 35, 0.9), rgba(29, 85, 50, 0.82)); backdrop-filter: blur(4px); }
 .play-leave { flex: none; background: rgba(0, 0, 0, 0.55); color: #fff; border-color: transparent; }
-.play-dock {
-  position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 2; max-height: 62%; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px;
-  background: rgba(14, 22, 17, 0.88); border: 1px solid var(--border); backdrop-filter: blur(4px);
-}
-.play-row { display: flex; align-items: center; gap: 10px; }
-.play-row .btn-roll { flex: 1; padding: 10px; }
-.play-dice { display: flex; align-items: flex-end; gap: 10px; }
-.play-dice .die-slot { gap: 8px; }
-.play-dock .commentary { height: calc(2.9em + 26px); }
-.play-dock .result-banner { margin: 0; }
-.play-dock .picker { max-height: 40vh; overflow-y: auto; }
-.play-more summary { cursor: pointer; color: var(--muted); padding: 2px 0; }
-.play-more[open] { display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 640px) {
   .play-top .scoreboard { padding: 6px 10px; }
   .play-leave { padding: 3px 8px; }
 }
 @media (min-width: 900px) {
-  .play-top { right: 384px; max-width: 820px; }
-  .play-dock { left: auto; top: 8px; bottom: 8px; width: 340px; max-height: none; padding: 14px; gap: 10px; }
-  /* Commentary grows with its lines (no big empty box), scrolling once the panel is full. */
-  .play-dock .commentary { height: auto; flex: 0 1 auto; min-height: calc(2.9em + 26px); }
-  .play-dice { justify-content: center; align-items: flex-end; gap: 28px; padding: 10px 0 2px; }
-  .play-dice .die-slot { gap: 12px; }
+  /* Desktop: the scoreboard runs right across the top (the pager dots sit on the left, out of its way). */
+  .play-top { right: 8px; max-width: none; }
   .pager-dots { right: auto; left: 10px; }
   .pager-hint { right: auto; left: 30px; }
+}
+
+/* ---- Match controls (GamePad, both games) ----
+   Dice in a tray at the bottom left, the actions at the bottom right ending in a big round Roll, and between them,
+   just above, the latest commentary as bubbles, or a sheet when there's a decision to make. */
+.pad {
+  position: absolute; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.pad > * > * { pointer-events: auto; }
+.pad-above { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; }
+.pad-above:empty { display: none; }
+.pad-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.pad-dice { display: flex; }
+/* The dice in a dark tray, padded and spaced enough that their 3D tilt stays inside it and they don't touch. */
+.play-dice {
+  display: flex; align-items: center; gap: 36px; padding: 18px 22px; border-radius: 16px;
+  background: rgba(9, 13, 11, 0.72); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(3px);
+}
+.play-dice .die-slot { gap: 0; }
+.pad-actions { display: flex; align-items: flex-end; gap: 8px; }
+.pad-btn {
+  height: 42px; padding: 0 14px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(9, 13, 11, 0.8); color: #f1f3f2; border: 1px solid rgba(255, 255, 255, 0.14); font: inherit; font-weight: 700;
+  font-size: 0.92rem; cursor: pointer; backdrop-filter: blur(3px);
+}
+.pad-btn:hover { background: rgba(30, 36, 33, 0.9); }
+.pad-btn-on { background: #f1f3f2; color: #141814; border-color: #f1f3f2; }
+.pad-btn-on:hover { background: #fff; }
+.pad-btn.play-auto { border-color: rgba(255, 255, 255, 0.85); color: #3b2a00; }
+.pad-more-btn { width: 42px; padding: 0; font-size: 1.3rem; letter-spacing: 0; }
+/* Roll: a big round button, like a game pad's main button. */
+.pad-roll {
+  width: 86px; height: 86px; border-radius: 50%; flex: none; cursor: pointer; display: grid; place-items: center;
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 1.15rem; letter-spacing: 0.04em; text-transform: uppercase; color: #fff;
+  background: radial-gradient(circle at 50% 35%, #45c06f, #2a9152 70%); border: 3px solid #1b6a3a;
+  box-shadow: 0 6px 0 #154f2c, 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.2s;
+}
+.pad-roll:hover:not(:disabled) { filter: brightness(1.06); }
+.pad-roll:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #154f2c, 0 6px 14px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.pad-roll:disabled { cursor: default; filter: saturate(0.35) brightness(0.8); }
+.pad-roll-label { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+/* Longer words ("Rolling") shrink to stay inside the circle. */
+.pad-roll-long { font-size: 0.68em; letter-spacing: 0; }
+/* The more menu opens above its button, right-aligned. */
+.pad-more { position: relative; }
+.pad-menu {
+  position: absolute; right: 0; bottom: calc(100% + 8px); width: min(320px, calc(100vw - 20px)); z-index: 5;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px;
+  background: #12161b; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); color: #e6e9ec;
+}
+.pad-menu .auto-row, .pad-menu .sim-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Commentary bubbles: the newest at the bottom, popping in; older ones above, smaller and fading. */
+.pad-feed { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; max-width: 560px; }
+.pad-bubble {
+  margin: 0; max-width: 100%; padding: 6px 12px; border-radius: 10px; background: rgba(8, 11, 14, 0.74); color: #eceef0;
+  font-size: 0.88rem; line-height: 1.35; text-align: center; backdrop-filter: blur(3px); border-left: 3px solid transparent;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.pad-age-1 { opacity: 0.62; font-size: 0.8rem; }
+.pad-age-2 { opacity: 0.34; font-size: 0.76rem; }
+.pad-bubble-new { animation: pad-pop 0.3s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.pad-bubble-four { border-left-color: var(--comm-four); }
+.pad-bubble-six { border-left-color: var(--comm-six); }
+.pad-bubble-out { border-left-color: var(--comm-out); }
+.pad-bubble .comm-four, .pad-bubble .comm-six, .pad-bubble .comm-out { text-shadow: none; font-weight: 800; }
+@keyframes pad-pop { 0% { opacity: 0; transform: translateY(10px) scale(0.94); } 100% { opacity: 1; transform: none; } }
+.pad-above .on-turn { margin: 0; padding: 5px 12px; border-radius: 999px; gap: 10px; align-items: center; background: rgba(8, 11, 14, 0.8); border-color: rgba(255, 255, 255, 0.12); color: #fff; }
+.pad-above .on-mine { background: #f1f3f2; color: #141814; border-color: #f1f3f2; }
+.pad-above .on-picking .on-count { font-size: 1rem; }
+/* Sheets (a pick, the result): a solid panel, the decision first, a thin bar along the top draining with the time. */
+.pad-sheet {
+  position: relative; width: min(460px, 100%); overflow: hidden; border-radius: 12px; color: #e9ecef; margin: 0;
+  background: #13171c; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  animation: pad-pop 0.25s ease-out;
+}
+.pad-timer { position: absolute; left: 0; top: 0; height: 3px; width: 100%; background: #e9c46a; transform-origin: left; animation: pad-drain linear forwards; }
+@keyframes pad-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.pad-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 10px; }
+.pad-sheet-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pad-kicker { font-size: 0.76rem; color: #8f98a3; }
+.pad-title { font-size: 1.05rem; font-weight: 700; color: #fff; }
+.pad-aside { flex: none; display: flex; align-items: center; }
+.pad-aside .on-count { font-size: 1.05rem; color: #e9c46a; text-transform: none; border: 0; background: none; padding: 0; min-width: 0; }
+.pad-sheet-wicket .pad-timer { background: var(--comm-out); }
+.pad-sheet-wicket .pad-kicker { color: #ff8a8a; }
+.pad-sheet-note { margin: 0; padding: 0 14px 12px; font-size: 0.82rem; color: #8f98a3; }
+.pad-link { background: none; border: 0; padding: 4px 2px; color: #c9d1d9; font: inherit; font-size: 0.84rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(201, 209, 217, 0.4); }
+.pad-link:hover { color: #fff; text-decoration-color: currentColor; }
+.pad-claim { align-self: center; }
+.pad-sheet-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 12px; }
+.btn.btn-danger { background: var(--chip-w); border-color: var(--chip-w); color: #fff; font-weight: 700; }
+.btn.btn-danger:hover { filter: brightness(1.1); }
+.pad-sheet.result-banner { padding: 14px 16px; margin: 0; }
+/* The end-of-match panel over the field: everything centred, one item above the other. */
+.pad-sheet.result-banner { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.pad-sheet.result-banner .on-result-side { align-items: center; }
+/* Pick list: one row per player, a number, the name (a small red ball for bowlers), then any note and their figures. */
+.pick-list { max-height: min(300px, 42vh); overflow-y: auto; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.pick-row {
+  width: 100%; display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 9px 14px; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #e3e6ea;
+  font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer;
+}
+.pick-row:last-child { border-bottom: 0; }
+.pick-row:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); }
+.pick-row:disabled { opacity: 0.4; cursor: default; }
+.pick-row-sugg { background: rgba(233, 196, 106, 0.08); box-shadow: inset 3px 0 0 #e9c46a; }
+.pick-no { font-size: 0.75rem; color: #6f7883; font-variant-numeric: tabular-nums; text-align: right; }
+.pick-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; white-space: nowrap; }
+.pick-full, .pick-last { overflow: hidden; text-overflow: ellipsis; }
+.pick-last { display: none; }
+.pick-ball {
+  flex: none; width: 8px; height: 8px; border-radius: 50%; background: #c0392b;
+  box-shadow: inset -1px -1px 0 rgba(0, 0, 0, 0.3), inset 1px 1px 0 rgba(255, 255, 255, 0.25);
+}
+.pick-note { font-size: 0.76rem; color: #8f98a3; white-space: nowrap; }
+.pick-row-sugg .pick-note { color: #e9c46a; }
+.pick-stat { font-size: 0.82rem; color: #aeb5bd; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.pager-sub { margin: 18px 0 8px; font-size: 1rem; }
+@media (max-width: 640px) {
+  .pad { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+  .play-dice { gap: 26px; padding: 13px 16px; border-radius: 14px; }
+  .pad-btn { height: 36px; padding: 0 10px; font-size: 0.82rem; border-radius: 10px; }
+  .pad-more-btn { width: 36px; }
+  .pad-roll { width: 66px; height: 66px; font-size: 0.92rem; box-shadow: 0 5px 0 #154f2c, 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25); }
+  .pad-bubble { font-size: 0.8rem; padding: 5px 10px; }
+  .pad-age-1 { font-size: 0.72rem; }
+  .pick-row { padding: 8px 12px; gap: 8px; font-size: 0.88rem; }
+  .pick-full { display: none; }
+  .pick-last { display: inline; }
+  .pick-list { max-height: 34vh; }
+  /* A greyed-out row keeps its reason; its figures make way. */
+  .pick-row:disabled .pick-stat { display: none; }
+}
+/* While a sheet is up, the pager's dots and hint step aside. */
+.pager-wrap:has(.pad-sheet) .pager-dots, .pager-wrap:has(.pad-sheet) .pager-hint { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pad-bubble-new, .pad-sheet { animation: none; }
+  .pad-timer { display: none; }
 }
 
 /* Versus scoreboard (VersusScoreboard, both games): the batting side's tag and score on the left, the bowling side and the
@@ -998,13 +1115,11 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .play-top-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .play-top-main .scoreboard { flex: none; }
 .play-top-main .on-players { align-self: flex-start; display: flex; gap: 12px; flex-wrap: wrap; margin: 0; padding: 2px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.5); color: #fff; }
-.play-spacer { flex: 1; text-align: center; }
 /* Online: no button beside the scoreboard, so it uses the full width. */
 .play-top:has(.play-top-main) { right: 8px; }
 .play-home { align-self: flex-start; background: rgba(0, 0, 0, 0.55); color: #fff; border-color: transparent; }
 .play-forfeit { align-self: center; }
-@media (min-width: 900px) { .play-top:has(.play-top-main) { right: 356px; max-width: none; } }
-.play-dock .on-turn { margin: 0; }
+@media (min-width: 900px) { .play-top:has(.play-top-main) { right: 8px; max-width: none; } }
 
 /* Match screens: no top bar at all, the stage takes the whole screen (both games). */
 .app-match, .app:has(.pager-wrap) { --topbar-h: 0px; }

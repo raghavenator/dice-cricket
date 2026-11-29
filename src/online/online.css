@@ -67,7 +67,6 @@
 .on-explain .btn { display: flex; flex-direction: column; gap: 2px; text-align: left; min-width: 220px; font-weight: 500; }
 .on-picking { align-items: center; font-weight: 700; }
 .on-picking .on-count { font-size: 1.5rem; line-height: 1; }
-.on-suggested { border-color: var(--accent); font-weight: 700; }
 
 .on-banner { background: var(--chip-w); color: #fff; text-align: center; padding: 6px 12px; font-weight: 600; }
 .on-toast {
@@ -376,8 +375,6 @@ a.title-item { box-sizing: border-box; }
 
 /* The turn banner's stand-in when there is nothing to say: invisible but keeping its space on desktop, so the
    Roll button below stays put between balls; no space at all on phones. */
-.on-turn-idle { visibility: hidden; }
-@media (max-width: 899px) { .on-turn-idle { display: none; } }
 
 /* Quick match search: a tumbling die, "Searching" with dots building up, and the time on its own line. */
 .on-search { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 14px; }

@@ -1,12 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-
-const HIGHLIGHT: Record<string, string> = { 'FOUR!': 'comm-four', 'SIX!': 'comm-six', 'OUT!': 'comm-out' };
-
-function highlight(text: string): ReactNode[] {
-  return text.split(/(FOUR!|SIX!|OUT!)/).map((part, i) =>
-    HIGHLIGHT[part] ? <span key={i} className={HIGHLIGHT[part]}>{part}</span> : part,
-  );
-}
+import { highlight } from './highlight';
 
 /**
  * Ball-by-ball commentary, newest first. The box has a fixed height (sized in
