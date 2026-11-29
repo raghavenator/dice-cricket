@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HIT_ORIGIN, STUMPS_Z, dirOf, type Vec3 } from '../field';
 import type { DeliveryPlan } from '../plan';
-import { CLIP } from '../timing';
+import { CLIP, HOLD, RESULT } from '../timing';
 import { clamp01, smooth } from './rig';
 
 /**
@@ -84,6 +84,12 @@ export function aimCamera(cam: THREE.PerspectiveCamera, plan: DeliveryPlan | nul
         break;
       }
     }
+  }
+  // Past the clip's usual end (online keeps playing while the next roll is awaited): drift slowly in on the scene,
+  // so the picture never freezes. Driven by clip time only, so both players see the same.
+  if (plan) {
+    const late = t - (RESULT[plan.kind] + HOLD);
+    if (late > 0) pos.lerp(target, 0.16 * smooth(clamp01(late / 3)));
   }
   cam.position.copy(pos);
   if (cam.fov !== fov || cam.aspect !== aspect) {

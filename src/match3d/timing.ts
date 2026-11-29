@@ -31,6 +31,13 @@ export const RESULT: Record<ClipKind, number> = {
 /** How long the clip keeps playing after the label appears. */
 export const HOLD = 0.5;
 
+/**
+ * Online, the clip keeps playing after its label for this long after the roll (wall time), so the batters finish
+ * their runs and the fielders chase the ball while the next roll is awaited, instead of the scene freezing. The next
+ * ball cuts it short as soon as anyone rolls. It covers the longest wait: a wicket-check gap plus the roll timer.
+ */
+export const ONLINE_TAIL_MS = 5000;
+
 /** Online one-die balls must finish inside the server's BALL_GAP_MS, so they label shortly after contact. */
 const ONLINE_EARLY: Partial<Record<ClipKind, number>> = {
   ground: CLIP.contact + 0.45,
@@ -71,8 +78,8 @@ export interface Timeline {
   resultAt: number;
   /** The clip stops rendering. */
   endAt: number;
-  /** 3D clip playback; null means no clip (label only). */
-  clip: { skip: number; rate: number; result: number } | null;
+  /** 3D clip playback; null means no clip (label only). `until` (clip time) keeps it playing past result + HOLD. */
+  clip: { skip: number; rate: number; result: number; until?: number } | null;
 }
 
 /** Breathing room between the end of one clip and the next ball. */
@@ -97,8 +104,13 @@ export function timeline(kind: ClipKind, speed: Speed): Timeline {
   const check = isCheck(kind);
   if (speed === 'instant') return { die1At: 0, die2At: check ? 0 : null, resultAt: 0, endAt: 900, clip: null };
   if (speed === 'reduced') return { die1At: 200, die2At: check ? 350 : null, resultAt: 500, endAt: 1400, clip: null };
-  return build(kind, profile(kind, speed)!);
+  const t = build(kind, profile(kind, speed)!);
+  if (speed === 'online' && t.clip) t.clip.until = t.clip.skip + (ONLINE_TAIL_MS / 1000) * t.clip.rate;
+  return t;
 }
+
+/** Clip time at which a clip stops rendering (its last frame stays up after that). */
+export const clipEnd = (clip: NonNullable<Timeline['clip']>) => Math.max(clip.result + HOLD, clip.until ?? 0);
 
 function build(kind: ClipKind, p: Profile): Timeline {
   const check = isCheck(kind);

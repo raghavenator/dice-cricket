@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Kits } from '../kits';
 import type { DeliveryPlan } from '../plan';
-import { HOLD, RESULT, type Timeline } from '../timing';
+import { RESULT, clipEnd, type Timeline } from '../timing';
 import type { Numbers } from './cast';
 import { createWorld } from './world';
 
@@ -92,7 +92,7 @@ export function createMatchScene(canvas: HTMLCanvasElement, opts: { onLost?: () 
       draw(RESULT[current.plan.kind]);
       return;
     }
-    const end = current.clip!.result + HOLD;
+    const end = clipEnd(current.clip!);
     draw(Math.min(t, end));
     if (t < end) raf = requestAnimationFrame(loop);
   }
@@ -132,7 +132,7 @@ export function createMatchScene(canvas: HTMLCanvasElement, opts: { onLost?: () 
       renderer.setSize(w, h, false);
       if (!active) return;
       const t = clipTime(performance.now());
-      if (current && t !== null) draw(Math.min(t, current.clip!.result + HOLD));
+      if (current && t !== null) draw(Math.min(t, clipEnd(current.clip!)));
       else if (current) draw(RESULT[current.plan.kind]);
       else draw(0);
     },
