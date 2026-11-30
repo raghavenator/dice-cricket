@@ -14,6 +14,18 @@ export const playerModel = {
 };
 
 /**
+ * Player look upgrades: on in both games; the lab can switch each off (or all of them with ?oldlook) to compare.
+ * `rimLight`: a soft light along each player's outline (scene/playerShade.ts). `contactShadows`: armpits, inner
+ * thighs, under the chin and the like darkened in the vertex colours (scene/body.ts). `kitTrim`: cuffs, side
+ * panels and trouser stripes in each side's accent colour. `outwardTubes`: the torso and neck the right way out
+ * (without it they are inside out, which shades the upper chest dark). `detail`: shaped hands and gloves, soled shoes, strapped
+ * pads and a helmet with a curved peak, grille and ear guards, on the players near the camera (the static fielders
+ * keep the simpler build). `faces`: eyes, brows, a mouth and a jaw on the players near the camera, beards, haircuts,
+ * and a range of heights for the static fielders. None adds a draw call.
+ */
+export const playerLook = { rimLight: true, contactShadows: true, kitTrim: true, outwardTubes: true, detail: true, faces: true };
+
+/**
  * Painted marks on the grass, like a ground's sponsor logos: dice behind the keeper and on the off side, and
  * "DICE CRICKET" on the leg side (scene/marks.ts). The lab can switch them off to compare.
  */

@@ -45,6 +45,14 @@ export interface PlayerLook {
   number?: boolean;
   /** Chest badges (die and team crest), rigged players only: the side's badge material. */
   badge?: THREE.Material;
+  /** Kit trim colour (playerLook.kitTrim, rigged players only): the side's accent, shared so it can be recoloured. */
+  accent?: THREE.Color;
+  /** 'lite' keeps the simpler hands, shoes, pads and helmet (playerLook.detail), for the static fielders. */
+  detail?: 'lite';
+  /** A beard in this colour (playerLook.faces). */
+  beard?: THREE.ColorRepresentation;
+  /** How a bare head's hair is cut (playerLook.faces): 'short' by default. */
+  hair?: 'short' | 'crop' | 'bun';
 }
 
 export function makePlayer(kit: Kit, parent: THREE.Object3D, o: PlayerLook): Player {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FIELD_POSITIONS, HIT_ORIGIN, KEEPER_SPOT, fieldSpot } from '../field';
-import type { Kits } from '../kits';
-import { playerModel } from '../look';
+import { accentFor, type Kits } from '../kits';
+import { playerLook, playerModel } from '../look';
 import { makeBat } from './bat';
 import { badgeMaterial, setBadgeCrest } from './badges';
 import { bakeRigged, makeRiggedPlayer } from './body';
@@ -38,6 +38,10 @@ export interface Cast {
 /** Drawn larger than a real ball so it shows from the broadcast camera (and grown further with distance). */
 export const BALL_DRAW_R = 0.05;
 
+/** Haircuts and heights for the static fielders, by their place in FIELD_POSITIONS (playerLook.faces). */
+const HAIR = ['short', 'crop', 'bun'] as const;
+const HEIGHTS = [1, 0.95, 1.04, 0.98, 1.06, 0.96, 1.02, 0.97, 1.05];
+
 /** Shared kit materials: recolour these to change a side's shirts everywhere. */
 function sideMats(kit: Kit) {
   return {
@@ -45,6 +49,9 @@ function sideMats(kit: Kit) {
     batPants: kit.mat('side:bat:pants', 0x283f9c),
     fieldShirt: kit.mat('side:field:shirt', 0x2b7a3e),
     fieldPants: kit.mat('side:field:pants', 0x22663a),
+    /** Each side's trim colour (playerLook.kitTrim). */
+    batAccent: kit.memo('side:bat:accent', () => new THREE.Color(accentFor('#2e47b8'))),
+    fieldAccent: kit.memo('side:field:accent', () => new THREE.Color(accentFor('#2b7a3e'))),
   };
 }
 
@@ -94,29 +101,36 @@ export function buildCast(kit: Kit, scene: THREE.Scene): Cast {
   const s = sideMats(kit);
   // Shirt badges (rigged players only): each side wears its own team's crest.
   const badges = rigged && playerModel.badges;
-  const field = { shirt: s.fieldShirt, pants: s.fieldPants, headColor: 0x1e5a2e, badge: badges ? badgeMaterial(kit, 'field') : undefined };
-  const bat = { shirt: s.batShirt, pants: s.batPants, headColor: 0x1d2a6e, badge: badges ? badgeMaterial(kit, 'bat') : undefined };
+  const field = { shirt: s.fieldShirt, pants: s.fieldPants, headColor: 0x1e5a2e, badge: badges ? badgeMaterial(kit, 'field') : undefined, accent: s.fieldAccent };
+  const bat = { shirt: s.batShirt, pants: s.batPants, headColor: 0x1d2a6e, badge: badges ? badgeMaterial(kit, 'bat') : undefined, accent: s.batAccent };
 
-  const bowler = makePlayer(kit, scene, { ...field, skin: 0x8d5a3b, head: 'hair', headColor: 0x1b1410, number: true });
-  const umpire = makePlayer(kit, scene, { shirt: kit.mat('ump:shirt', 0xb6cfe6), pants: kit.mat('ump:pants', 0x6e6250), shoe: 0x2a2a2a, skin: 0xa8714d, head: 'umpire', headColor: 0xf5f5f0 });
+  // Beards and haircuts (playerLook.faces): fixed for each place in the cast, so everyone sees the same players.
+  const BEARD = 0x2a1d16;
+  const bowler = makePlayer(kit, scene, { ...field, skin: 0x8d5a3b, head: 'hair', headColor: 0x1b1410, number: true, beard: BEARD, hair: 'crop' });
+  const umpire = makePlayer(kit, scene, { shirt: kit.mat('ump:shirt', 0xb6cfe6), pants: kit.mat('ump:pants', 0x6e6250), shoe: 0x2a2a2a, skin: 0xa8714d, head: 'umpire', headColor: 0xf5f5f0, beard: 0x8a8580 });
   umpire.root.position.set(0.35, 0, 11.6);
   umpire.root.rotation.y = Math.PI;
   applyPose(umpire, P_UMPIRE);
   const striker = makePlayer(kit, scene, { ...bat, skin: 0x7a4b2e, head: 'helmet', pads: true, gloves: 'bat', number: true });
-  const nonStriker = makePlayer(kit, scene, { ...bat, skin: 0x6f4429, head: 'helmet', pads: true, gloves: 'bat', number: true });
+  const nonStriker = makePlayer(kit, scene, { ...bat, skin: 0x6f4429, head: 'helmet', pads: true, gloves: 'bat', number: true, beard: BEARD });
   const keeper = makePlayer(kit, scene, { ...field, skin: 0x8d5a3b, head: 'cap', pads: true, gloves: 'keeper' });
   keeper.root.position.set(KEEPER_SPOT.x, 0, KEEPER_SPOT.z);
   applyPose(keeper, P_KEEPER);
-  const fielder = makePlayer(kit, scene, { ...field, skin: 0x9a6a48, head: 'cap', number: true });
+  const fielder = makePlayer(kit, scene, { ...field, skin: 0x9a6a48, head: 'cap', number: true, beard: BEARD });
   fielder.root.visible = false;
 
   const skins = [0x8d5a3b, 0xa8714d, 0x6f4429, 0xc08a62, 0x7a4b2e];
   const lite = FIELD_POSITIONS.map((f, i) => {
-    const P = makePlayer(kit, scene, { ...field, skin: skins[i % skins.length], head: i % 3 ? 'cap' : 'hair', headColor: i % 3 ? 0x1e5a2e : 0x1b1410 });
+    const P = makePlayer(kit, scene, {
+      ...field, skin: skins[i % skins.length], head: i % 3 ? 'cap' : 'hair', headColor: i % 3 ? 0x1e5a2e : 0x1b1410, detail: 'lite',
+      beard: i % 2 ? BEARD : undefined, hair: HAIR[(i / 3) % HAIR.length | 0],
+    });
     applyPose(P, P_READY);
     const g = rigged ? bakeRigged(kit, P, s.fieldShirt) : bake(kit, P, s.fieldShirt, new Set([s.fieldShirt, s.fieldPants]));
     const spot = fieldSpot(f);
     g.position.set(spot.x, 0, spot.z);
+    // A range of heights (feet stay on the ground: the origin is at them).
+    if (playerLook.faces) g.scale.setScalar(HEIGHTS[i % HEIGHTS.length]);
     g.rotation.y = Math.atan2(HIT_ORIGIN.x - spot.x, HIT_ORIGIN.z - spot.z);
     scene.add(g);
     return g;
@@ -143,6 +157,8 @@ export function dressCast(kit: Kit, c: Cast, kits: Kits, n: Numbers) {
   s.batPants.color.copy(darker(kits.batting, 0.82));
   s.fieldShirt.color.set(kits.fielding);
   s.fieldPants.color.copy(darker(kits.fielding, 0.82));
+  s.batAccent.set(accentFor(kits.batting));
+  s.fieldAccent.set(accentFor(kits.fielding));
   if (playerModel.rigged && playerModel.badges) {
     setBadgeCrest(kit, 'bat', kits.crests?.batting);
     setBadgeCrest(kit, 'field', kits.crests?.fielding);

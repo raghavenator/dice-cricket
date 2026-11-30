@@ -19,6 +19,18 @@ export function teamKits(bat: Crest, bowl: Crest): Kits {
 
 export const DEFAULT_KITS: Kits = { batting: '#2e47b8', fielding: '#2b7a3e' };
 
+/**
+ * A trim colour to go with a kit: a near-white tint of a dark or mid colour, or a deep shade of a light one
+ * (yellow gets a dark gold), so collars, cuffs and stripes stand out from the shirt.
+ */
+export function accentFor(hex: string): string {
+  const c = rgb(hex);
+  if (!c) return '#f2f2ee';
+  const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  const to = lum > 0.55 ? c.map((v) => v * 0.4) : c.map((v) => v + (255 - v) * 0.85);
+  return '#' + to.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+}
+
 function rgb(hex: string): [number, number, number] | null {
   const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(hex.trim());
   if (!m) return null;

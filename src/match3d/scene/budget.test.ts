@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DEFAULT_KITS } from '../kits';
-import { playerModel } from '../look';
+import { playerLook, playerModel } from '../look';
 import { planDelivery } from '../plan';
 import { CLIP } from '../timing';
 import { createWorld, type World } from './world';
@@ -40,14 +40,21 @@ function cost(scene: THREE.Scene, camera: THREE.Camera) {
   return { calls, shadow, total: calls + shadow, triangles: Math.round(triangles) };
 }
 
-// The default players (the rigged body, with shirt badges), and the older capsule players the lab can still switch to.
+// The default players (the rigged body, with shirt badges and the player look upgrades), and the older capsule players
+// the lab can still switch to.
 const world = createWorld(true);
 playerModel.rigged = false;
 const capsules = createWorld(true);
 playerModel.rigged = true;
+// The players without the look upgrades (playerLook all off), to measure what the upgrades cost.
+const saved = { ...playerLook };
+for (const k of Object.keys(playerLook) as (keyof typeof playerLook)[]) playerLook[k] = false;
+const oldLook = createWorld(true);
+Object.assign(playerLook, saved);
 afterAll(() => {
   world.dispose();
   capsules.dispose();
+  oldLook.dispose();
 });
 
 /** Cost at the busiest moments: broadcast camera before contact, everyone in shot, on a portrait phone and a wide screen. */
@@ -66,6 +73,44 @@ describe('3D performance budget', () => {
       expect(c.total).toBeLessThan(147);
       expect(c.triangles).toBeLessThan(60000);
     }
+  });
+
+  it('the player look upgrades add no draw calls, and stay well inside the triangle budget', () => {
+    const before = busiest(oldLook);
+    busiest(world).forEach((c, i) => {
+      expect({ calls: c.calls, shadow: c.shadow }).toEqual({ calls: before[i].calls, shadow: before[i].shadow });
+      // Measured at about +5.5k (the detailed hands, gloves, shoes, pads, helmets and faces on the players near the camera).
+      expect(c.triangles - before[i].triangles).toBeLessThan(7000);
+      expect(c.triangles).toBeLessThan(40000);
+    });
+  });
+
+  // Measured: the players near the camera go from 2.6k-3.6k triangles each to 3.3k-5.2k (the batters, with gloves,
+  // strapped pads, a grilled helmet and a face, are the most); the static fielders stay as they were but for trim
+  // and beards.
+  it('keeps each detailed player under 5.6k triangles, and the static fielders on the simpler build', () => {
+    const tris = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const skinned: number[] = [];
+    world.scene.traverse((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(tris((o as THREE.SkinnedMesh).geometry));
+    });
+    expect(skinned.length).toBeGreaterThanOrEqual(6);
+    for (const t of skinned) expect(t).toBeLessThan(5600);
+    // A baked fielder shares one index between its two meshes' groups: count both.
+    const baked = (w: World) => {
+      const out: number[] = [];
+      w.scene.children.forEach((g) => {
+        if (!(g as THREE.Group).isGroup || g.children.length < 2 || !g.children.every((m) => (m as THREE.Mesh).isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh)) return;
+        out.push(g.children.reduce((n, m) => n + tris((m as THREE.Mesh).geometry), 0));
+      });
+      return out;
+    };
+    const fieldersNew = baked(world);
+    const fieldersOld = baked(oldLook);
+    expect(fieldersNew.length).toBeGreaterThan(0);
+    expect(fieldersNew.length).toBe(fieldersOld.length);
+    // Only the kit trim and a beard (a few hundred triangles) are added to them.
+    fieldersNew.forEach((t, i) => expect(t - fieldersOld[i]).toBeLessThan(400));
   });
 
   it('the capsule players stay within it too, with more draw calls than the rigged players', () => {

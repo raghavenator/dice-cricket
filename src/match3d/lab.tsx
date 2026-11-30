@@ -5,7 +5,7 @@ import '../styles.css';
 import { MatchStage, usePrefersReducedMotion, type StageDelivery } from '../components/MatchStage';
 import { DEFAULT_KITS, teamKits } from './kits';
 import { HIT_ORIGIN, along, boundaryDistance, nearestFielder } from './field';
-import { battingLook, fieldLook, playerModel } from './look';
+import { battingLook, fieldLook, playerLook, playerModel } from './look';
 import type { ClipKind, Outcome } from './outcome';
 import { planDelivery, type DeliveryPlan } from './plan';
 import { offShotOf, type OffShot } from './scene/clips';
@@ -84,6 +84,19 @@ function Lab() {
   // The marks painted on the grass (on by default; ?plain turns them off from the address bar).
   const [dice, setDice] = useState(() => !new URLSearchParams(location.search).has('plain'));
   fieldLook.dieMarks = dice;
+  // Player look upgrades (on in the games too): ?oldlook turns them all off from the address bar to compare.
+  const [rim, setRim] = useState(() => !new URLSearchParams(location.search).has('oldlook'));
+  playerLook.rimLight = rim;
+  const [contact, setContact] = useState(() => !new URLSearchParams(location.search).has('oldlook'));
+  playerLook.contactShadows = contact;
+  const [trim, setTrim] = useState(() => !new URLSearchParams(location.search).has('oldlook'));
+  playerLook.kitTrim = trim;
+  const [outward, setOutward] = useState(() => !new URLSearchParams(location.search).has('oldlook'));
+  playerLook.outwardTubes = outward;
+  const [detail, setDetail] = useState(() => !new URLSearchParams(location.search).has('oldlook'));
+  playerLook.detail = detail;
+  const [faces, setFaces] = useState(() => !new URLSearchParams(location.search).has('oldlook'));
+  playerLook.faces = faces;
   // The off-side strokes and footwork (on by default; ?oneshot switches back to the single drive), and a close-up of the batter.
   const [shots, setShots] = useState(() => !new URLSearchParams(location.search).has('oneshot'));
   battingLook.offShots = shots;
@@ -104,7 +117,7 @@ function Lab() {
   return (
     <div className="screen" style={{ maxWidth: 1100 }}>
       <h2>3D clip lab</h2>
-      <MatchStage key={`${rigged ? 'rigged' : 'capsule'}-${dice ? 'dice' : 'plain'}-${badges ? 'badges' : ''}-${lean ? 'lean' : ''}`} delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
+      <MatchStage key={`${rigged ? 'rigged' : 'capsule'}-${dice ? 'dice' : 'plain'}-${badges ? 'badges' : ''}-${lean ? 'lean' : ''}-${rim ? 'rim' : ''}-${contact ? 'contact' : ''}-${trim ? 'trim' : ''}-${outward ? 'out' : ''}-${detail ? 'detail' : ''}-${faces ? 'faces' : ''}`} delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
       <div className="sim-row" style={{ marginTop: 10 }}>
         {CASES.map((c) => (
           <button key={c.label} className="btn btn-sm" onClick={() => play(c.o)}>{c.label}</button>
@@ -121,6 +134,12 @@ function Lab() {
         <label className="small">Aim{' '}
           <select value={aimAt} onChange={(e) => setAimAt(e.target.value as OffShot | 'seed')}>{AIMS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select>
         </label>
+        <label className="small"><input type="checkbox" checked={rim} onChange={(e) => setRim(e.target.checked)} /> Rim light (new)</label>
+        <label className="small"><input type="checkbox" checked={contact} onChange={(e) => setContact(e.target.checked)} /> Contact shadows (new)</label>
+        <label className="small"><input type="checkbox" checked={outward} onChange={(e) => setOutward(e.target.checked)} /> Torso right way out (fix)</label>
+        <label className="small"><input type="checkbox" checked={detail} onChange={(e) => setDetail(e.target.checked)} /> Hands, gloves, shoes, pads, helmet (new)</label>
+        <label className="small"><input type="checkbox" checked={faces} onChange={(e) => setFaces(e.target.checked)} /> Faces, beards, hair, heights (new)</label>
+        <label className="small"><input type="checkbox" checked={trim} onChange={(e) => setTrim(e.target.checked)} /> Kit trim (new)</label>
         <label className="small"><input type="checkbox" checked={lean} onChange={(e) => setLean(e.target.checked)} /> Lean build</label>
         <label className="small"><input type="checkbox" checked={badges} onChange={(e) => setBadges(e.target.checked)} /> Shirt badges</label>
         <label className="small"><input type="checkbox" checked={dice} onChange={(e) => setDice(e.target.checked)} /> Marks on the grass</label>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KITS, colourDistance, kitsFor } from './kits';
+import { DEFAULT_KITS, accentFor, colourDistance, kitsFor } from './kits';
 
 describe('kitsFor', () => {
   it('uses team colours when they are easy to tell apart', () => {
@@ -15,5 +15,17 @@ describe('kitsFor', () => {
   it('measures colour distance', () => {
     expect(colourDistance('#000000', '#000000')).toBe(0);
     expect(colourDistance('#000', '#fff')).toBeGreaterThan(600);
+  });
+});
+
+describe('accentFor', () => {
+  it('trims a dark or mid kit in a near-white tint and a light kit in a deep shade', () => {
+    expect(accentFor('#c0392b')).toBe('#f6e1df');
+    expect(accentFor('#f1c40f')).toBe('#604e06');
+    expect(colourDistance(accentFor('#2e47b8'), '#2e47b8')).toBeGreaterThan(300);
+  });
+
+  it('falls back to off-white for a colour it cannot read', () => {
+    expect(accentFor('nope')).toBe('#f2f2ee');
   });
 });
