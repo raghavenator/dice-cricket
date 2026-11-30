@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HIT_ORIGIN, STUMPS_Z, dirOf, type Vec3 } from '../field';
 import type { DeliveryPlan } from '../plan';
+import { battingLook } from '../look';
 import { CLIP, HOLD, RESULT } from '../timing';
 import { clamp01, smooth } from './rig';
 
@@ -90,6 +91,11 @@ export function aimCamera(cam: THREE.PerspectiveCamera, plan: DeliveryPlan | nul
   if (plan) {
     const late = t - (RESULT[plan.kind] + HOLD);
     if (late > 0) pos.lerp(target, 0.16 * smooth(clamp01(late / 3)));
+  }
+  // Lab only: a close-up of the batter from the off side, for judging footwork and strokes.
+  if (battingLook.closeUp) {
+    pos.set(-4.6, 1.35, -7.6);
+    target.set(0.2, 0.85, -9.0);
   }
   cam.position.copy(pos);
   if (cam.fov !== fov || cam.aspect !== aspect) {

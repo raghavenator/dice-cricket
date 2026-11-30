@@ -18,3 +18,11 @@ export const playerModel = {
  * "DICE CRICKET" on the leg side (scene/marks.ts). The lab can switch them off to compare.
  */
 export const fieldLook = { dieMarks: true };
+
+/**
+ * Off-side strokes with their own footwork and follow-through (straight, off and cover drives on the front foot,
+ * square and late cuts on the back foot) in place of the one drive (scene/clips.ts); leg-side shots keep the flick.
+ * On in both games; the lab can switch them off to compare. `closeUp` is a lab-only camera on the batter
+ * (scene/director.ts) for judging them.
+ */
+export const battingLook = { offShots: true, closeUp: false };

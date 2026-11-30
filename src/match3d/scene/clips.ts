@@ -4,6 +4,11 @@ import type { DeliveryPlan } from '../plan';
 import { CLIP, RESULT } from '../timing';
 import { keyedQ, qToe, setBat } from './bat';
 import type { Cast } from './cast';
+import { battingLook } from '../look';
+import {
+  P_OFF_CONTACT, P_OFF_HOLD, P_BF_LOAD, P_COVER_CONTACT, P_COVER_FINISH, P_COVER_THROUGH, P_CUT_THROUGH, P_DRIVE_THROUGH, P_LATE_THROUGH, P_CUT_CONTACT, P_CUT_FINISH, P_FF_CONTACT, P_FF_STRIDE, P_LATE_CONTACT, P_LATE_FINISH,
+  P_STRAIGHT_FINISH, P_TRIGGER,
+} from './poses';
 import {
   P_APPEAL, P_BACKLIFT, P_BLOCK, P_CATCH, P_CELEBRATE, P_CONTACT, P_DEJECTED, P_DESPAIR, P_DRIVE, P_FLICK, P_FOLLOW, P_GATHER, P_KEEPER, P_KEEP_UP,
   P_LEAVE, P_LOAD, P_NS, P_PICKUP, P_READY, P_REACH, P_RELEASE, P_STANCE, P_STAND_BAT, P_STRIDE, P_UMPIRE, P_UMPIRE_OUT,
@@ -99,8 +104,107 @@ const Q_DRIVE = qToe(0.35, 0.85, -0.35);
 const Q_LEAVE = qToe(0.3, 0.9, -0.2);
 const Q_BLOCK = qToe(-0.25, -0.9, 0.35);
 
-/** The striker's swing for this plan: [pose keys, bat keys]. */
-function swing(plan: DeliveryPlan | null): [[number, Pose][], [number, THREE.Quaternion][]] {
+type Swing = [[number, Pose][], [number, THREE.Quaternion][], [number, THREE.Vector3][]?];
+
+/** Off-side strokes (battingLook.offShots), chosen by where the ball goes: theta 0 is straight, negative the off side. */
+export type OffShot = 'straight' | 'off' | 'cover' | 'cut' | 'lateCut';
+export function offShotOf(plan: DeliveryPlan | null): OffShot | null {
+  if (!battingLook.offShots || !plan?.hit || plan.hit.theta > 0.35) return null;
+  const th = plan.hit.theta;
+  if (th > -0.3) return 'straight';
+  if (th > -0.75) return 'off';
+  if (th > -1.3) return 'cover';
+  if (th > -2.0) return 'cut';
+  return 'lateCut';
+}
+
+const ZERO = new THREE.Vector3();
+/** Footwork: where the batter's feet (root) have moved to, in metres. +z is down the pitch, -x is the off side. */
+const step = (x: number, z: number) => new THREE.Vector3(x, 0, z);
+
+/**
+ * The off-side strokes, each with its own footwork: a small trigger step back and across as the bowler lands, then
+ * either a long stride down the pitch (drives) or back and across to the off side (cuts), and its own contact and
+ * finish. The bat keys are the toe's direction, as qToe takes it.
+ */
+function offSwing(shot: OffShot): Swing {
+  const trig = step(-0.06, -0.06);
+  const front = shot === 'straight' || shot === 'off' || shot === 'cover';
+  const feet: Vec3Key[] = front
+    ? [[0, ZERO], [C - 0.62, ZERO], [C - 0.45, trig], [C - 0.25, trig], [C - 0.06, step(shot === 'cover' ? -0.24 : shot === 'off' ? -0.12 : -0.02, 0.42)]]
+    : [[0, ZERO], [C - 0.62, ZERO], [C - 0.45, trig], [C - 0.3, trig], [C - 0.12, step(-0.32, shot === 'cut' ? -0.22 : -0.3)]];
+  // Swing through the ball to the finish, carry on into a clear follow-through, hold it, then ease off a little.
+  const finishAt = C + 0.2;
+  const throughAt = C + 0.42;
+  const holdTo = C + 0.9;
+  const easeAt = C + 1.15;
+  const ease = (a: Pose, b: Pose) => lerpPose(b, a, 0.3);
+  const easeQ = (a: THREE.Quaternion, b: THREE.Quaternion) => b.clone().slerp(a, 0.3);
+  switch (shot) {
+    case 'off': {
+      // Modelled on a classic off drive: low over the front knee at contact, then the bat checked high in front of
+      // the face and held there (no wrap), with the back foot dragged through on its toe.
+      const qContact = qToe(-0.18, -0.96, 0.2);
+      const qRise = qToe(-0.05, 0.6, 0.8);
+      const qHold = qToe(-0.22, 0.94, -0.25);
+      const settle = lerpPose(P_OFF_HOLD, P_STAND_BAT, 0.15);
+      return [
+        [[0, P_STANCE], [C - 0.62, P_STANCE], [C - 0.45, P_TRIGGER], [C - 0.28, P_BACKLIFT], [C - 0.1, P_FF_STRIDE], [C, P_OFF_CONTACT], [C + 0.14, lerpPose(P_OFF_CONTACT, P_OFF_HOLD, 0.55)], [C + 0.3, P_OFF_HOLD], [holdTo, P_OFF_HOLD], [easeAt, settle]],
+        [[0, Q_STANCE], [C - 0.62, Q_STANCE], [C - 0.45, Q_BACKLIFT], [C - 0.28, Q_BACKLIFT], [C - 0.1, Q_STRIDE], [C, qContact], [C + 0.14, qRise], [C + 0.3, qHold], [holdTo, qHold], [easeAt, qHold]],
+        feet,
+      ];
+    }
+    case 'straight':
+    case 'cover': {
+      const contact = shot === 'cover' ? P_COVER_CONTACT : P_FF_CONTACT;
+      const finish = shot === 'cover' ? P_COVER_FINISH : P_STRAIGHT_FINISH;
+      const through = shot === 'cover' ? P_COVER_THROUGH : P_DRIVE_THROUGH;
+      const qContact = shot === 'cover' ? qToe(-0.4, -0.88, 0.25) : qToe(0.02, -0.97, 0.25);
+      const qFinish = shot === 'cover' ? qToe(0.6, 0.6, -0.52) : qToe(0.22, 0.88, -0.42);
+      const qThrough = shot === 'cover' ? qToe(0.82, 0.18, -0.55) : qToe(0.35, 0.33, -0.88);
+      return [
+        [[0, P_STANCE], [C - 0.62, P_STANCE], [C - 0.45, P_TRIGGER], [C - 0.28, P_BACKLIFT], [C - 0.1, P_FF_STRIDE], [C, contact], [finishAt, finish], [throughAt, through], [holdTo, through], [easeAt, ease(finish, through)]],
+        [[0, Q_STANCE], [C - 0.62, Q_STANCE], [C - 0.45, Q_BACKLIFT], [C - 0.28, Q_BACKLIFT], [C - 0.1, Q_STRIDE], [C, qContact], [finishAt, qFinish], [throughAt, qThrough], [holdTo, qThrough], [easeAt, easeQ(qFinish, qThrough)]],
+        feet,
+      ];
+    }
+    case 'cut':
+    case 'lateCut': {
+      const late = shot === 'lateCut';
+      const contact = late ? P_LATE_CONTACT : P_CUT_CONTACT;
+      const finish = late ? P_LATE_FINISH : P_CUT_FINISH;
+      const through = late ? P_LATE_THROUGH : P_CUT_THROUGH;
+      const qLoad = qToe(-0.25, 0.75, -0.6);
+      const qContact = late ? qToe(-0.5, -0.6, -0.62) : qToe(-0.93, -0.2, 0.3);
+      const qFinish = late ? qToe(-0.25, -0.55, -0.8) : qToe(0.2, 0.45, -0.87);
+      const qThrough = late ? qToe(-0.15, 0.2, -0.97) : qToe(0.65, 0.12, -0.75);
+      const fin = late ? C + 0.14 : finishAt;
+      return [
+        [[0, P_STANCE], [C - 0.62, P_STANCE], [C - 0.45, P_TRIGGER], [C - 0.22, P_BF_LOAD], [C, contact], [fin, finish], [throughAt, through], [holdTo, through], [easeAt, ease(finish, through)]],
+        [[0, Q_STANCE], [C - 0.62, Q_STANCE], [C - 0.45, Q_BACKLIFT], [C - 0.22, qLoad], [C, qContact], [fin, qFinish], [throughAt, qThrough], [holdTo, qThrough], [easeAt, easeQ(qFinish, qThrough)]],
+        feet,
+      ];
+    }
+  }
+}
+type Vec3Key = [number, THREE.Vector3];
+
+/** Where the batter's feet are at time t (footwork keys, eased like the poses). */
+function feetAt(keys: Vec3Key[] | undefined, t: number, out: THREE.Vector3): THREE.Vector3 {
+  if (!keys) return out.set(0, 0, 0);
+  if (t <= keys[0][0]) return out.copy(keys[0][1]);
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, a] = keys[i];
+    const [t1, b] = keys[i + 1];
+    if (t <= t1) return out.lerpVectors(a, b, smooth((t - t0) / (t1 - t0)));
+  }
+  return out.copy(keys[keys.length - 1][1]);
+}
+
+/** The striker's swing for this plan: [pose keys, bat keys, footwork keys]. */
+function swing(plan: DeliveryPlan | null): Swing {
+  const off = offShotOf(plan);
+  if (off) return offSwing(off);
   if (plan?.kind === 'lbw') {
     // Pads up: front leg across, bat held high, no shot.
     const pad = lerpPose(P_STRIDE, P_BACKLIFT, 0.5);
@@ -168,16 +272,23 @@ function runner(P: Player, bat: THREE.Group, t: number, from: THREE.Vector3, to:
 /** Sweet spot of the striker's bat this frame (written by strikerAt). */
 export const sweetSpot = new THREE.Vector3();
 
+const feet = new THREE.Vector3();
+const runFrom = new THREE.Vector3();
+const runQ = new THREE.Quaternion();
+
 function strikerAt(c: Cast, plan: DeliveryPlan | null, t: number) {
   const P = c.striker;
-  const [poses, bats] = swing(plan);
+  const [poses, bats, footwork] = swing(plan);
   const runs = plan?.kind === 'ground';
   const r0 = C + 0.4;
   if (runs && t >= r0) {
-    runner(P, c.strikerBat, t, S_FROM, S_TO, S_ROT, poses[poses.length - 1][1], bats[bats.length - 1][1], r0, r0 + 2.0);
+    // Set off from wherever the footwork left the feet.
+    runFrom.copy(S_FROM).add(feetAt(footwork, r0, feet));
+    // Set off from the pose the swing had reached at r0 (the old swing has finished by then; a follow-through may not have).
+    runner(P, c.strikerBat, t, runFrom, S_TO, S_ROT, keyed(poses, r0), keyedQ(bats, r0, runQ), r0, r0 + 2.0);
     return;
   }
-  P.root.position.copy(S_FROM);
+  P.root.position.copy(S_FROM).add(feetAt(footwork, t, feet));
   P.root.rotation.y = S_ROT;
   let pose = keyed(poses, t);
   if (plan && plan.kind !== 'ground') {

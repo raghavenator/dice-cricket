@@ -5,6 +5,9 @@ import { DEFAULT_KITS } from '../kits';
 import type { ClipKind, Outcome } from '../outcome';
 import { planDelivery } from '../plan';
 import { CLIP, HOLD, RESULT } from '../timing';
+import { battingLook } from '../look';
+import type { DeliveryPlan } from '../plan';
+import { offShotOf, sweetSpot } from './clips';
 import { createWorld } from './world';
 
 // Builds the real scene graph in node (no WebGL, no canvas textures) and steps every clip.
@@ -147,5 +150,49 @@ describe('3D world', () => {
     world.update(CLIP.contact + (cb.hit?.type === 'catch' ? cb.hit.flight : 0), 1.6);
     const bh = world.cast.bowler.armR.hand.getWorldPosition(new THREE.Vector3());
     expect(bh.distanceTo(world.cast.ball.position)).toBeLessThan(1.0);
+  });
+
+  describe('off-side strokes', () => {
+    afterAll(() => { battingLook.offShots = true; });
+    // Each stroke, by where the ball goes (theta: 0 straight, negative the off side).
+    const AIMS: [string, number][] = [['straight', 0.05], ['off', -0.5], ['cover', -1.0], ['cut', -1.6], ['lateCut', -2.25]];
+    const aimed = (kind: ClipKind, theta: number, seed: number): DeliveryPlan => {
+      const p = planDelivery(out(kind), seed);
+      const h = p.hit!;
+      return { ...p, hit: h.type === 'catch' ? h : { ...h, theta } };
+    };
+
+    it('are on in the games, and the lab can switch back to the single drive', () => {
+      expect(battingLook.offShots).toBe(true);
+      battingLook.offShots = false;
+      expect(offShotOf(aimed('four', -1.0, 3))).toBeNull();
+      battingLook.offShots = true;
+      for (const [name, theta] of AIMS) expect(offShotOf(aimed('four', theta, 3))).toBe(name);
+      // Leg-side shots keep the flick.
+      expect(offShotOf(aimed('four', 1.0, 3))).toBeNull();
+    });
+
+    it('play each stroke cleanly, meet the ball with the bat, and set off running from where the footwork ended', () => {
+      battingLook.offShots = true;
+      for (const [, theta] of AIMS)
+        for (const kind of ['ground', 'four', 'six'] as ClipKind[]) {
+          world.setDelivery(aimed(kind, theta, 5), DEFAULT_KITS, {});
+          for (let i = 0; i <= 60; i++) world.update(((RESULT[kind] + HOLD) * i) / 60, 16 / 9);
+          expect(finite(world.scene)).toBe(true);
+          world.update(CLIP.contact, 16 / 9);
+          const ball = world.flight!(CLIP.contact);
+          expect(sweetSpot.distanceTo(new THREE.Vector3(ball.x, ball.y, ball.z))).toBeLessThan(1e-6);
+          // The contact is at a sensible height and in front of the batter's crease area.
+          expect(ball.y).toBeGreaterThan(0.1);
+          expect(ball.y).toBeLessThan(1.6);
+          if (kind === 'ground') {
+            // No jump when the run starts: the batter is where the footwork left him.
+            world.update(CLIP.contact + 0.4 - 1e-3, 16 / 9);
+            const before = world.cast.striker.root.position.clone();
+            world.update(CLIP.contact + 0.4 + 1e-3, 16 / 9);
+            expect(world.cast.striker.root.position.distanceTo(before)).toBeLessThan(0.05);
+          }
+        }
+    });
   });
 });

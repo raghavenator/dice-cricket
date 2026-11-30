@@ -4,11 +4,13 @@ import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import { MatchStage, usePrefersReducedMotion, type StageDelivery } from '../components/MatchStage';
 import { DEFAULT_KITS, teamKits } from './kits';
-import { fieldLook, playerModel } from './look';
+import { HIT_ORIGIN, along, boundaryDistance, nearestFielder } from './field';
+import { battingLook, fieldLook, playerModel } from './look';
 import type { ClipKind, Outcome } from './outcome';
-import { planDelivery } from './plan';
+import { planDelivery, type DeliveryPlan } from './plan';
+import { offShotOf, type OffShot } from './scene/clips';
 import type { StageInfo } from './scene/engine';
-import { timeline, type Speed } from './timing';
+import { timeline, type Speed, type Timeline } from './timing';
 
 // Dev-only page for tuning the 3D clips: pick an outcome, a seed and a speed.
 const CASES: { label: string; o: Outcome }[] = [
@@ -23,12 +25,52 @@ const CASES: { label: string; o: Outcome }[] = [
   { label: 'LBW', o: { kind: 'lbw', runs: 0, check: true, how: 'lbw', cAndB: false } },
   { label: 'Dot', o: { kind: 'survive', runs: 0, check: true, cAndB: false } },
 ];
-const SPEEDS: Speed[] = ['normal', 'fast', 'online', 'instant', 'reduced'];
+const SPEEDS: (Speed | 'slow')[] = ['normal', 'slow', 'fast', 'online', 'instant', 'reduced'];
+
+/** Lab: the normal clip at a quarter speed, for judging footwork and strokes. */
+function slowMo(kind: ClipKind): Timeline {
+  const t = timeline(kind, 'normal');
+  const k = 4;
+  return { die1At: t.die1At * k, die2At: t.die2At === null ? null : t.die2At * k, resultAt: t.resultAt * k, endAt: t.endAt * k, clip: t.clip && { ...t.clip, rate: t.clip.rate / k } };
+}
+
+/** Lab: aim a shot at one of the off-side strokes (or leave it where the seed sent it). */
+const AIMS: { value: OffShot | 'seed'; label: string; theta: number }[] = [
+  { value: 'seed', label: 'Where the seed sends it', theta: 0 },
+  { value: 'straight', label: 'Straight drive', theta: 0.05 },
+  { value: 'off', label: 'Off drive', theta: -0.5 },
+  { value: 'cover', label: 'Cover drive', theta: -1.0 },
+  { value: 'cut', label: 'Square cut', theta: -1.6 },
+  { value: 'lateCut', label: 'Late cut', theta: -2.25 },
+];
+const SHOT_NAME: Record<OffShot, string> = { straight: 'straight drive', off: 'off drive', cover: 'cover drive', cut: 'square cut', lateCut: 'late cut' };
+
+/** The same shot sent off at angle theta instead, as far relative to that boundary. */
+function aim(plan: DeliveryPlan, theta: number): DeliveryPlan {
+  const h = plan.hit;
+  if (!h) return plan;
+  const k = boundaryDistance(theta) / boundaryDistance(h.theta);
+  const dist = (p: { x: number; z: number }) => Math.hypot(p.x - HIT_ORIGIN.x, p.z - HIT_ORIGIN.z);
+  if (h.type === 'ground') {
+    const hit = { ...h, theta, v0: h.v0 * k, dec: h.dec * k, maxS: h.maxS * k };
+    const stop = Math.min((hit.v0 * hit.v0) / (2 * hit.dec), hit.maxS);
+    return { ...plan, hit, fielder: plan.fielder === null ? null : nearestFielder(along(HIT_ORIGIN, theta, stop)) };
+  }
+  if (h.type === 'air') {
+    const land = along(HIT_ORIGIN, theta, dist(h.land) * k);
+    return { ...plan, hit: { ...h, theta, land, rollMax: h.rollMax * k }, fielder: plan.fielder === null ? null : nearestFielder(land) };
+  }
+  if (plan.cAndB) return plan;
+  const d = dist(h.catchAt);
+  const c = along(HIT_ORIGIN, theta, d);
+  const catchAt = { x: c.x, y: h.catchAt.y, z: c.z };
+  return { ...plan, hit: { ...h, theta, catchAt }, fielder: nearestFielder(c) };
+}
 
 function Lab() {
   const reduced = usePrefersReducedMotion();
   const [seed, setSeed] = useState(1);
-  const [speed, setSpeed] = useState<Speed>(reduced ? 'reduced' : 'normal');
+  const [speed, setSpeed] = useState<Speed | 'slow'>(reduced ? 'reduced' : 'normal');
   const [useTeams, setUseTeams] = useState(true);
   // The rigged players (the default), or ?capsule for the older capsule players. Changing it rebuilds the stage (the key below).
   const [rigged, setRigged] = useState(() => !new URLSearchParams(location.search).has('capsule'));
@@ -42,13 +84,21 @@ function Lab() {
   // The marks painted on the grass (on by default; ?plain turns them off from the address bar).
   const [dice, setDice] = useState(() => !new URLSearchParams(location.search).has('plain'));
   fieldLook.dieMarks = dice;
+  // The off-side strokes and footwork (on by default; ?oneshot switches back to the single drive), and a close-up of the batter.
+  const [shots, setShots] = useState(() => !new URLSearchParams(location.search).has('oneshot'));
+  battingLook.offShots = shots;
+  const [closeUp, setCloseUp] = useState(false);
+  battingLook.closeUp = closeUp;
+  const [aimAt, setAimAt] = useState<OffShot | 'seed'>('seed');
   const [d, setD] = useState<StageDelivery | null>(null);
   const [info, setInfo] = useState<StageInfo | null>(null);
   const kits = useTeams ? teamKits({ short: 'COB', color: '#c0392b' }, { short: 'FAL', color: '#f1c40f' }) : DEFAULT_KITS;
 
   const play = (o: Outcome, s = seed) => {
-    const plan = planDelivery(o, s);
-    setD({ key: `${o.kind}-${s}-${performance.now()}`, plan, timeline: timeline(o.kind as ClipKind, speed), startedAt: performance.now(), numbers: { striker: 4, nonStriker: 7, bowler: 10, fielder: 3 } });
+    const seeded = planDelivery(o, s);
+    const a = AIMS.find((x) => x.value === aimAt)!;
+    const plan = aimAt === 'seed' ? seeded : aim(seeded, a.theta);
+    setD({ key: `${o.kind}-${s}-${performance.now()}`, plan, timeline: speed === 'slow' ? slowMo(o.kind as ClipKind) : timeline(o.kind as ClipKind, speed), startedAt: performance.now(), numbers: { striker: 4, nonStriker: 7, bowler: 10, fielder: 3 } });
   };
 
   return (
@@ -64,14 +114,19 @@ function Lab() {
       <div className="sim-row">
         <label className="small">Seed <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value) || 0)} style={{ width: 80 }} /></label>
         <label className="small">Speed{' '}
-          <select value={speed} onChange={(e) => setSpeed(e.target.value as Speed)}>{SPEEDS.map((s) => <option key={s}>{s}</option>)}</select>
+          <select value={speed} onChange={(e) => setSpeed(e.target.value as Speed | 'slow')}>{SPEEDS.map((s) => <option key={s}>{s}</option>)}</select>
+        </label>
+        <label className="small"><input type="checkbox" checked={shots} onChange={(e) => setShots(e.target.checked)} /> Off-side shots and footwork (untick for the single drive)</label>
+        <label className="small"><input type="checkbox" checked={closeUp} onChange={(e) => setCloseUp(e.target.checked)} /> Batter close-up</label>
+        <label className="small">Aim{' '}
+          <select value={aimAt} onChange={(e) => setAimAt(e.target.value as OffShot | 'seed')}>{AIMS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select>
         </label>
         <label className="small"><input type="checkbox" checked={lean} onChange={(e) => setLean(e.target.checked)} /> Lean build</label>
         <label className="small"><input type="checkbox" checked={badges} onChange={(e) => setBadges(e.target.checked)} /> Shirt badges</label>
         <label className="small"><input type="checkbox" checked={dice} onChange={(e) => setDice(e.target.checked)} /> Marks on the grass</label>
         <label className="small"><input type="checkbox" checked={rigged} onChange={(e) => setRigged(e.target.checked)} /> Rigged players (untick for the old capsules)</label>
         <label className="small"><input type="checkbox" checked={useTeams} onChange={(e) => setUseTeams(e.target.checked)} /> Team kits (red v yellow)</label>
-        {d && <span className="small muted">result at {d.timeline.resultAt} ms · {d.plan.label.text} {d.plan.label.sub ?? ''}</span>}
+        {d && <span className="small muted">result at {d.timeline.resultAt} ms · {d.plan.label.text} {d.plan.label.sub ?? ''}{offShotOf(d.plan) ? ` · ${SHOT_NAME[offShotOf(d.plan)!]}` : ''}</span>}
         {info && <span className="small muted">{info.fps} fps · {info.calls} draw calls · {Math.round(info.triangles / 1000)}k triangles</span>}
       </div>
     </div>

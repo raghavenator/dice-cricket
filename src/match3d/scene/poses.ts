@@ -48,6 +48,66 @@ export const P_FLICK: Pose = { hipLZ: 0.55, hipLX: -0.2, kneeL: 0.5, hipRZ: -0.1
 /** New: off-side / straight finish (drive), bat high. */
 export const P_DRIVE: Pose = { hipLZ: 0.5, hipLX: -0.35, kneeL: 0.55, hipRZ: -0.15, kneeR: 0.3, torsoX: 0.3, torsoY: 0.1, headY: 0.9, headX: -0.2,
   shLX: -2.3, shLZ: -0.2, elL: -0.7, shRX: -2.1, shRZ: 0.1, elR: -0.9 };
+// ---- off-side strokes (battingLook.offShots) ----
+// Arms come from the proven contact, drive and flick poses (so both hands stay on the handle); the new parts are
+// the legs (footwork), the torso and the bat's angle (in clips.ts).
+const ARMS_CONTACT = { shLX: -0.45, shLZ: 0.15, elL: -0.1, shRX: -0.5, shRZ: 0.35, elR: -0.4 };
+const ARMS_DRIVE = { shLX: -2.3, shLZ: -0.2, elL: -0.7, shRX: -2.1, shRZ: 0.1, elR: -0.9 };
+const ARMS_FLICK = { shLX: -1.3, shLZ: 0.5, elL: -0.9, shRX: -1.4, shRZ: 0.5, elR: -0.6 };
+const ARMS_BACKLIFT = { shLX: -1.1, shLZ: -0.7, elL: -0.4, shRX: -1.0, shRZ: -0.3, elR: -1.5 };
+/** a small trigger step, back and across, as the bowler lands. */
+export const P_TRIGGER: Pose = { hipLZ: 0.12, hipRZ: -0.22, hipLX: -0.3, hipRX: -0.22, kneeL: 0.5, kneeR: 0.45, torsoX: 0.4, torsoY: 0.15, headY: 1.15, headX: -0.3,
+  ...ARMS_BACKLIFT };
+/** a long front-foot stride down the pitch, front knee bent, back leg long behind. */
+export const P_FF_STRIDE: Pose = { hipLZ: 0.8, hipLX: -0.2, kneeL: 0.55, hipRZ: -0.55, hipRX: 0.1, kneeR: 0.05, torsoX: 0.55, torsoZ: -0.3, headY: 1.05, headX: -0.45,
+  ...ARMS_BACKLIFT };
+/** front-foot contact, weight over the bent front knee, head over the ball. */
+export const P_FF_CONTACT: Pose = { hipLZ: 0.75, hipLX: -0.2, kneeL: 0.6, hipRZ: -0.6, hipRX: 0.1, kneeR: 0.0, torsoX: 0.62, torsoZ: -0.42, torsoY: 0.25, headY: 0.85, headX: -0.5,
+  ...ARMS_CONTACT };
+/** cover-drive contact, reaching out towards the off side over the front knee. */
+export const P_COVER_CONTACT: Pose = { hipLZ: 0.72, hipLX: -0.35, kneeL: 0.65, hipRZ: -0.55, hipRX: 0.15, kneeR: 0.0, torsoX: 0.68, torsoZ: -0.42, torsoY: 0.1, headY: 0.75, headX: -0.55,
+  ...ARMS_CONTACT, shLX: -0.6, shRX: -0.65 };
+/** straight drive finish, bat high, still balanced on the front foot. */
+export const P_STRAIGHT_FINISH: Pose = { hipLZ: 0.72, hipLX: -0.25, kneeL: 0.55, hipRZ: -0.55, hipRX: 0.1, kneeR: 0.05, torsoX: 0.3, torsoY: 0.1, headY: 0.9, headX: -0.2,
+  ...ARMS_DRIVE };
+/** cover drive finish, the chest turned towards cover and the bat over the front shoulder. */
+export const P_COVER_FINISH: Pose = { hipLZ: 0.7, hipLX: -0.35, kneeL: 0.6, hipRZ: -0.55, hipRX: 0.15, kneeR: 0.05, torsoX: 0.35, torsoZ: -0.15, torsoY: -0.3, headY: 0.6, headX: -0.25,
+  ...ARMS_DRIVE, shLX: -2.0, shRX: -1.85 };
+/** arms wrapped right through after a drive, the bat behind the head. */
+const ARMS_WRAP = { shLX: -2.5, shLZ: -0.35, elL: -1.3, shRX: -2.3, shRZ: -0.05, elR: -1.55 };
+/** straight / off drive follow-through: the bat wrapped behind the head, the back heel up as the weight goes through. */
+export const P_DRIVE_THROUGH: Pose = { hipLZ: 0.7, hipLX: -0.25, kneeL: 0.5, hipRZ: -0.5, hipRX: -0.15, kneeR: 0.4, torsoX: 0.22, torsoY: 0.0, headY: 0.8, headX: -0.15,
+  ...ARMS_WRAP };
+/** cover drive follow-through: turned further towards cover, the bat wrapped over the shoulder. */
+export const P_COVER_THROUGH: Pose = { hipLZ: 0.68, hipLX: -0.35, kneeL: 0.55, hipRZ: -0.5, hipRX: -0.1, kneeR: 0.4, torsoX: 0.28, torsoZ: -0.1, torsoY: -0.5, headY: 0.5, headX: -0.2,
+  ...ARMS_WRAP };
+/** cut follow-through: the bat carried right round, the chest opened towards the leg side. */
+export const P_CUT_THROUGH: Pose = { hipLZ: 0.08, hipLX: -0.1, kneeL: 0.3, hipRZ: -0.1, hipRX: -0.3, kneeR: 0.4, torsoX: 0.18, torsoY: 0.9, headY: 0.2, headX: -0.15,
+  shLX: -1.7, shLZ: 0.5, elL: -1.4, shRX: -1.8, shRZ: 0.45, elR: -1.1 };
+/** late cut follow-through: the dab steered on down towards third man and held there. */
+export const P_LATE_THROUGH: Pose = { hipLZ: 0.04, hipLX: -0.05, kneeL: 0.35, hipRZ: -0.1, hipRX: -0.4, kneeR: 0.55, torsoX: 0.35, torsoY: -1.0, headY: 0.2, headX: -0.4,
+  shLX: -0.95, shLZ: 0.2, elL: -0.2, shRX: -1.0, shRZ: 0.45, elR: -0.4 };
+/** off-drive contact (modelled on a classic off drive): very low over a deeply bent front knee, head over the ball. */
+export const P_OFF_CONTACT: Pose = { hipLZ: 0.82, hipLX: -0.3, kneeL: 0.72, hipRZ: -0.62, hipRX: 0.12, kneeR: 0.0, torsoX: 0.68, torsoZ: -0.45, torsoY: 0.2, headY: 0.8, headX: -0.6,
+  ...ARMS_CONTACT };
+/** off-drive finish, checked and held high: hands up in front of the face, elbows high, bat pointing up; the back foot dragged up on its toe. */
+export const P_OFF_HOLD: Pose = { hipLZ: 0.72, hipLX: -0.3, kneeL: 0.55, hipRZ: -0.45, hipRX: -0.25, kneeR: 0.55, toeR: 0.5, torsoX: 0.38, torsoZ: -0.2, torsoY: 0.15, headY: 0.75, headX: -0.25,
+  shLX: -1.55, shLZ: -0.4, elL: -1.45, shRX: -1.4, shRZ: 0.0, elR: -1.75 };
+/** back foot, weight back and tall, high backlift for a cut. */
+export const P_BF_LOAD: Pose = { hipLZ: 0.08, hipLX: -0.15, kneeL: 0.3, hipRZ: -0.08, hipRX: -0.3, kneeR: 0.45, torsoX: 0.22, torsoY: 0.1, headY: 1.1, headX: -0.25,
+  ...ARMS_BACKLIFT, shLX: -1.5, shRX: -1.4 };
+/** square cut at contact, arms out level on the off side, bat flat. */
+export const P_CUT_CONTACT: Pose = { hipLZ: 0.08, hipLX: -0.1, kneeL: 0.3, hipRZ: -0.1, hipRX: -0.4, kneeR: 0.5, torsoX: 0.28, torsoZ: -0.15, torsoY: -0.3, headY: 0.75, headX: -0.3,
+  ...ARMS_CONTACT, shLX: -1.2, shRX: -1.25 };
+/** cut finish, the bat carried round across the body. */
+export const P_CUT_FINISH: Pose = { hipLZ: 0.08, hipLX: -0.1, kneeL: 0.3, hipRZ: -0.1, hipRX: -0.35, kneeR: 0.45, torsoX: 0.2, torsoY: 0.6, headY: 0.4, headX: -0.2,
+  ...ARMS_FLICK };
+/** late cut at contact, opened late and low beside the back hip. */
+export const P_LATE_CONTACT: Pose = { hipLZ: 0.04, hipLX: -0.05, kneeL: 0.35, hipRZ: -0.1, hipRX: -0.45, kneeR: 0.6, torsoX: 0.45, torsoZ: -0.1, torsoY: -0.5, headY: 0.6, headX: -0.5,
+  ...ARMS_CONTACT };
+/** late cut finish, a short dab, the bat stopping low. */
+export const P_LATE_FINISH: Pose = { hipLZ: 0.04, hipLX: -0.05, kneeL: 0.35, hipRZ: -0.1, hipRX: -0.42, kneeR: 0.58, torsoX: 0.4, torsoY: -0.6, headY: 0.45, headX: -0.4,
+  ...ARMS_CONTACT, shLX: -0.65, shRX: -0.7 };
 /** New: shouldering arms (leave): bat held up high, out of the way. */
 export const P_LEAVE: Pose = { hipLZ: 0.45, hipLX: -0.15, kneeL: 0.45, hipRZ: -0.15, kneeR: 0.35, torsoX: 0.3, torsoY: 0.2, headY: 1.0, headX: -0.4,
   shLX: -2.6, shLZ: -0.3, elL: -0.8, shRX: -2.5, shRZ: -0.1, elR: -1.0 };
