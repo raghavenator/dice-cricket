@@ -152,6 +152,33 @@ describe('3D world', () => {
     expect(bh.distanceTo(world.cast.ball.position)).toBeLessThan(1.0);
   });
 
+  it("keeps the striker's bat in his hand and out of his body as he settles after the ball", () => {
+    const chest = new THREE.Vector3();
+    const handR = new THREE.Vector3();
+    const up = new THREE.Vector3();
+    const closest = new THREE.Vector3();
+    for (const kind of ['bowled', 'lbw', 'caught', 'four', 'six', 'survive'] as ClipKind[])
+      for (const seed of [1, 3, 5]) {
+        world.setDelivery(planDelivery(out(kind), seed), DEFAULT_KITS, {});
+        for (const t of [RESULT[kind] + HOLD, RESULT[kind] + HOLD + 1.5]) {
+          world.update(t, 16 / 9);
+          const s = world.cast.striker;
+          const bat = world.cast.strikerBat;
+          up.set(0, 1, 0).applyQuaternion(bat.quaternion);
+          // The blade and handle run from the bat's origin (toe end) up to about 0.85 m.
+          s.torso.localToWorld(chest.set(0, 0.25, 0));
+          const k = Math.min(0.85, Math.max(0, chest.clone().sub(bat.position).dot(up)));
+          closest.copy(bat.position).addScaledVector(up, k);
+          expect(closest.distanceTo(chest), `${kind} seed ${seed} t ${t}`).toBeGreaterThan(0.2);
+          // Once settled, the handle is in the right hand.
+          if (t > RESULT[kind] + HOLD) {
+            s.armR.hand.getWorldPosition(handR);
+            expect(bat.position.clone().addScaledVector(up, 0.74).distanceTo(handR), `${kind} handle`).toBeLessThan(0.05);
+          }
+        }
+      }
+  });
+
   describe('off-side strokes', () => {
     afterAll(() => { battingLook.offShots = true; });
     // Each stroke, by where the ball goes (theta: 0 straight, negative the off side).

@@ -103,6 +103,8 @@ const Q_FLICK = qToe(0.55, 0.5, 0.67);
 const Q_DRIVE = qToe(0.35, 0.85, -0.35);
 const Q_LEAVE = qToe(0.3, 0.9, -0.2);
 const Q_BLOCK = qToe(-0.25, -0.9, 0.35);
+/** The bat carried in the right hand, hanging down by his side, the toe just off the ground ahead of him. */
+const Q_CARRY = qToe(-0.18, -0.97, 0.15);
 
 type Swing = [[number, Pose][], [number, THREE.Quaternion][], [number, THREE.Vector3][]?];
 
@@ -291,16 +293,24 @@ function strikerAt(c: Cast, plan: DeliveryPlan | null, t: number) {
   P.root.position.copy(S_FROM).add(feetAt(footwork, t, feet));
   P.root.rotation.y = S_ROT;
   let pose = keyed(poses, t);
+  // After the ball he settles (head down if out, otherwise standing), arms by his sides.
+  let carry = 0;
   if (plan && plan.kind !== 'ground') {
     const out = plan.kind === 'bowled' || plan.kind === 'lbw' || plan.kind === 'caught';
     const settle = out ? RESULT[plan.kind] - 0.1 : C + 1.0;
-    pose = lerpPose(pose, out ? P_DEJECTED : P_STAND_BAT, smooth(clamp01((t - settle) / 0.5)));
+    carry = smooth(clamp01((t - settle) / 0.5));
+    pose = lerpPose(pose, out ? P_DEJECTED : P_STAND_BAT, carry);
   }
   applyPose(P, pose);
   P.root.updateMatrixWorld(true);
   P.armL.hand.getWorldPosition(v1);
   P.armR.hand.getWorldPosition(v2);
-  const up = setBat(c.strikerBat, v1.add(v2).multiplyScalar(0.5), keyedQ(bats, t, q));
+  // Held in both hands while batting; as he settles it passes to the right hand and hangs down by his side, so it
+  // never keeps a swing's angle (a high drive's would run up through his chest once the arms drop).
+  const grip = v1.add(v2).multiplyScalar(0.5).lerp(v2, carry);
+  keyedQ(bats, t, q);
+  if (carry > 0) q.slerp(Q_CARRY, carry);
+  const up = setBat(c.strikerBat, grip, q);
   sweetSpot.copy(c.strikerBat.position).addScaledVector(up, 0.2);
 }
 
