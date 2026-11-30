@@ -925,10 +925,10 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .pad-btn.pad-auto-on:hover .pad-auto-pause { background: var(--chip-w); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .pad-btn.pad-auto-on, .pad-live { animation: none; } }
 .pad-more-btn { width: 42px; padding: 0; font-size: 1.3rem; letter-spacing: 0; }
-/* Roll: a big round button, like a game pad's main button. */
+/* Roll: a big round button, like a game pad's main button. Bigger still on a wide screen, where there's room. */
 .pad-roll {
-  width: 86px; height: 86px; border-radius: 50%; flex: none; cursor: pointer; display: grid; place-items: center;
-  font-family: 'Russo One', system-ui, sans-serif; font-size: 1.15rem; letter-spacing: 0.04em; text-transform: uppercase; color: #fff;
+  width: 104px; height: 104px; border-radius: 50%; flex: none; cursor: pointer; display: grid; place-items: center;
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 1.35rem; letter-spacing: 0.04em; text-transform: uppercase; color: #fff;
   background: radial-gradient(circle at 50% 35%, #45c06f, #2a9152 70%); border: 3px solid #1b6a3a;
   box-shadow: 0 6px 0 #154f2c, 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25);
   transition: transform 0.08s, box-shadow 0.08s, filter 0.2s;
@@ -939,6 +939,13 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .pad-roll-label { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
 /* Longer words ("Rolling") shrink to stay inside the circle. */
 .pad-roll-long { font-size: 0.68em; letter-spacing: 0; }
+@media (min-width: 900px) {
+  .pad-roll {
+    width: 128px; height: 128px; font-size: 1.65rem; border-width: 4px;
+    box-shadow: 0 7px 0 #154f2c, 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  }
+  .pad-roll:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 #154f2c, 0 6px 14px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+}
 /* The more menu opens above its button, right-aligned. */
 .pad-more { position: relative; }
 .pad-menu {
@@ -1024,10 +1031,14 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
   .pad-row { gap: 6px; }
   /* No room for the dot on phones: the light running round the edge already says it's on. */
   .pad-live { display: none; }
-  .pad-actions { gap: 6px; }
+  /* ⋯ stacked over Auto in a column beside Roll, so the big Roll fits beside the dice on a 375px phone. */
+  .pad-actions { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: 6px; align-items: end; justify-items: end; }
+  .pad-actions > .pad-roll { grid-row: 1 / span 2; }
+  /* The ⋯ menu lines up with the right edge of the controls (past Roll and the gap), so it stays on screen. */
+  .pad-menu { right: -86px; }
   .pad-auto-label { font-size: 0.74rem; letter-spacing: 0.04em; }
   .pad-auto-pause { width: 24px; height: 24px; }
-  .pad-roll { width: 66px; height: 66px; font-size: 0.92rem; box-shadow: 0 5px 0 #154f2c, 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25); }
+  .pad-roll { width: 80px; height: 80px; font-size: 1.08rem; box-shadow: 0 5px 0 #154f2c, 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25); }
   .pad-bubble { font-size: 0.8rem; padding: 5px 10px; }
   .pad-age-1 { font-size: 0.72rem; }
   .pick-row { padding: 8px 12px; gap: 8px; font-size: 0.88rem; }
