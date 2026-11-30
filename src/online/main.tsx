@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { OnlineApp } from './OnlineApp';
+import { Backdrop } from '../components/Backdrop';
 import '@fontsource/russo-one';
 import '../styles.css';
 import './online.css';
@@ -13,6 +14,7 @@ if (import.meta.env.PROD && protocol === 'http:' && !['localhost', '127.0.0.1', 
 } else {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
+      <Backdrop />
       <OnlineApp />
     </StrictMode>,
   );

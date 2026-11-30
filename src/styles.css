@@ -1,9 +1,8 @@
 /* The app is always dark, on the green "title screen" backdrop. */
 :root {
   --bg: #0f1511;
+  /* The green under everything. The floodlight beams and drifting dice over it are .backdrop (components/Backdrop.tsx). */
   --backdrop:
-    linear-gradient(115deg, transparent 0 38%, rgba(255, 255, 255, 0.07) 38% 46%, transparent 46% 100%),
-    linear-gradient(115deg, transparent 0 52%, rgba(255, 255, 255, 0.05) 52% 56%, transparent 56% 100%),
     radial-gradient(ellipse at 50% 0%, #3d9a5a 0%, transparent 60%),
     linear-gradient(160deg, #1f6f3d 0%, #0f3d20 55%, #08200f 100%);
   --surface: #18211b;
@@ -51,6 +50,63 @@ body {
   font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 button { font: inherit; color: inherit; }
+
+/* The animated backdrop (components/Backdrop.tsx), behind the whole page in both games. z-index -1 puts it over
+   the body's green (which paints the canvas) and under everything else. Transform and opacity only, so phones
+   composite it without repainting. */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.bd-beam {
+  position: absolute; top: -12vh; width: 42vw; height: 150vh; transform-origin: 50% 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 240, 0.16) 30%, rgba(255, 255, 240, 0.16) 70%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 72%); mask-image: linear-gradient(180deg, #000, transparent 72%);
+  will-change: transform;
+}
+.bd-beam-l { left: -8vw; animation: bd-sweep-l 9s ease-in-out infinite alternate; }
+.bd-beam-r { right: -8vw; animation: bd-sweep-r 11s ease-in-out infinite alternate; }
+.bd-beam-m { display: none; left: 39vw; width: 22vw; opacity: 0.8; animation: bd-sweep-m 13s ease-in-out infinite alternate; }
+@keyframes bd-sweep-l { from { transform: rotate(-28deg); } to { transform: rotate(-8deg); } }
+@keyframes bd-sweep-r { from { transform: rotate(26deg); } to { transform: rotate(6deg); } }
+@keyframes bd-sweep-m { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+/* A third light, in the middle, where the screen is wide enough for it. */
+@media (min-width: 900px) {
+  .bd-beam { width: 24vw; }
+  .bd-beam-l { left: -2vw; }
+  .bd-beam-r { right: -2vw; }
+  .bd-beam-m { display: block; }
+}
+
+/* Each die rises from below the screen to above it, turning slowly, and keeps one face all the way. */
+.bd-rise { position: absolute; bottom: -80px; width: 46px; height: 46px; margin-left: -23px; animation: bd-rise linear infinite; will-change: transform; }
+.bd-small { width: 32px; height: 32px; margin-left: -16px; }
+.bd-die {
+  position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 15%;
+  border: 2px solid rgba(255, 255, 255, 0.22); border-radius: 22%;
+  animation: bd-spin linear infinite; animation-duration: inherit;
+}
+.bd-small .bd-die { opacity: 0.7; border-width: 1.5px; }
+.bd-ccw { animation-direction: reverse; }
+.bd-pip { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.32); place-self: center; }
+.bd-small .bd-pip { width: 5px; height: 5px; }
+/* The one is red, like the one on the real die and the I's in the title. */
+.bd-pip-red { width: 11px; height: 11px; background: rgba(232, 70, 78, 0.55); }
+.bd-small .bd-pip-red { width: 8px; height: 8px; }
+@keyframes bd-rise { to { transform: translateY(calc(-100vh - 160px)); } }
+@keyframes bd-spin { to { transform: rotate(240deg); } }
+@media (min-width: 900px) {
+  .bd-rise { width: 54px; height: 54px; margin-left: -27px; }
+  .bd-small { width: 36px; height: 36px; margin-left: -18px; }
+}
+
+/* In a match the 3D clip is the show: the dice go and the beams hold still (as the old streaks did). */
+body:has(.pager-wrap) .bd-rise { display: none; }
+body:has(.pager-wrap) .bd-beam { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .bd-beam { animation: none; }
+  .bd-beam-l { transform: rotate(-18deg); }
+  .bd-beam-r { transform: rotate(16deg); }
+  .bd-rise { animation: none; transform: translateY(var(--still-y)); }
+  .bd-die { animation: none; transform: rotate(20deg); }
+}
 input, select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
 h1, h2, h3 { margin: 0 0 8px; line-height: 1.2; }
 h2 { font-size: 1.5rem; }
@@ -114,12 +170,6 @@ h3 { font-size: 1.05rem; }
 }
 .title-head { margin-bottom: 26px; }
 .title-head, .title-menu { position: relative; z-index: 1; }
-.title-silhouette {
-  position: absolute; left: 2%; bottom: 0; height: 75%; max-height: 640px; width: auto;
-  pointer-events: none; user-select: none; opacity: 0.85;
-  filter: drop-shadow(0 0 18px rgba(0, 0, 0, 0.35));
-}
-@media (max-width: 760px) { .title-silhouette { height: 45%; opacity: 0.4; } }
 .title-dice {
   display: inline-block; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
   transform-origin: 50% 90%;

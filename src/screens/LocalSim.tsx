@@ -1,6 +1,5 @@
 import type { KeyboardEvent } from 'react';
 import { useGame } from '../store/useGameStore';
-import silhouette from '../assets/batter-silhouette.png';
 
 /** Up and Down move between menu items, as on the home screen. */
 function moveFocus(e: KeyboardEvent<HTMLElement>) {
@@ -26,7 +25,6 @@ export function LocalSim() {
   return (
     <div className="screen home">
       <div className="title-screen">
-        <img className="title-silhouette" src={silhouette} alt="" aria-hidden draggable={false} />
         <header className="title-head">
           <h1 className="title-logo title-logo-sub">Local Sim</h1>
           <p className="title-tagline">Play on this device.</p>

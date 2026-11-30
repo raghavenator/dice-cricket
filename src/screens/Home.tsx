@@ -3,7 +3,6 @@ import { Die } from '../components/Die';
 import { getTeam, currentInnings } from '../engine/match';
 import { formatOvers } from '../engine/stats';
 import { useGame } from '../store/useGameStore';
-import silhouette from '../assets/batter-silhouette.png';
 
 /** Up and Down move between menu items, like a console title screen. */
 function moveFocus(e: KeyboardEvent<HTMLElement>) {
@@ -65,7 +64,6 @@ export function Home() {
   return (
     <div className="screen home">
       <div className="title-screen">
-        <img className="title-silhouette" src={silhouette} alt="" aria-hidden draggable={false} />
         <header className="title-head">
           <TitleDie />
           <h1 className="title-logo">
