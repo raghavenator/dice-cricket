@@ -45,6 +45,50 @@ describe('dice', () => {
   });
 });
 
+describe('optional limits (online short modes)', () => {
+  const five = (t: typeof A) => ({ ...t, players: t.players.slice(0, 5) });
+
+  it('leave everything as it was when not set', () => {
+    expect(maxOversPerBowler(limited(5))).toBe(1);
+    expect(maxOversPerBowler(limited(20))).toBe(4);
+    let m = createMatch('m', A, B, limited(5), seeded(3));
+    for (let i = 0; i < 9; i++) m = play(m, r(5, 4));
+    expect(currentInnings(m).done).toBe(false);
+    m = play(m, r(5, 4));
+    expect(m.innings[0]).toMatchObject({ wickets: 10, endReason: 'allOut' });
+  });
+
+  it('bowlerCap lets one bowler bowl more overs', () => {
+    const settings = { ...limited(5), bowlerMode: 'manual' as const, bowlerCap: 2 };
+    expect(maxOversPerBowler(settings)).toBe(2);
+    let m = createMatch('m', five(A), five(B), settings, seeded(1));
+    const bowler = getBowlers(m)[0];
+    m = setBowler(m, bowler);
+    m = play(m, r(1), r(1), r(1), r(1), r(1), r(1));
+    m = setBowler(m, getBowlers(m).find((id) => id !== bowler)!);
+    m = play(m, r(2), r(2), r(2), r(2), r(2), r(2));
+    // A second over for the first bowler, then no third.
+    m = setBowler(m, bowler);
+    m = play(m, r(2), r(2), r(2), r(2), r(2), r(2));
+    m = setBowler(m, getBowlers(m).find((id) => id !== bowler)!);
+    m = play(m, r(2), r(2), r(2), r(2), r(2), r(2));
+    expect(bowlerOptions(m).find((o) => o.player.id === bowler)).toMatchObject({ eligible: false, reason: 'Max 2 overs' });
+  });
+
+  it('wickets ends an innings early, and the result counts the wickets that were left', () => {
+    const settings: MatchSettings = { ...limited(1), wickets: 2 };
+    const four = (t: typeof A) => ({ ...t, players: t.players.slice(0, 4) });
+    let m = createMatch('m', four(A), four(B), settings, seeded(5));
+    m = play(m, r(6), r(5, 4), r(5, 4));
+    expect(m.innings[0]).toMatchObject({ wickets: 2, done: true, endReason: 'allOut', runs: 6 });
+    m = play(m, r(6), r(1));
+    expect(m.result?.text).toMatch(/won by 2 wickets \(4 balls left\)/);
+  });
+});
+
+/** Every fielder's id, for picking bowlers by hand. */
+const getBowlers = (m: MatchState) => bowlerOptions(m).filter((o) => o.eligible).map((o) => o.player.id);
+
 describe('match', () => {
   it('rotates strike on odd runs and at the end of the over', () => {
     let m = createMatch('m', A, B, limited(5), seeded(1));

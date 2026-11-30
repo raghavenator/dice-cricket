@@ -4,7 +4,7 @@ import { Commentary } from '../components/Commentary';
 import { Die } from '../components/Die';
 import { ScorecardOrderToggle } from '../components/ScorecardOrder';
 import { BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
-import { BALLS_PER_OVER, bowlerOptions, currentInnings, getTeam } from '../engine/match';
+import { BALLS_PER_OVER, bowlerOptions, currentInnings, getTeam, type BowlerOption } from '../engine/match';
 import { battingCard, bowlingCard, formatOvers } from '../engine/stats';
 import type { Ball, MatchState } from '../engine/types';
 import { AutoToggles } from './AutoToggles';
@@ -13,7 +13,7 @@ import { goHome } from './nav';
 import { isBot, type RoomView, type SeatView } from './protocol';
 import { BotMark } from './BotMark';
 import { PICK_MS, ROLL_MS, suggestBowler } from './room';
-import { nextBatterOptions } from './rules';
+import { isQuickMode, modeBatterOptions, modeBowlerOptions, suggestModeBowler, type Mode } from './modes';
 import { Countdown, secondsLeft, useServerNow } from './time';
 import { useOnline } from './useOnlineStore';
 import { useHoverCards } from './useRecords';
@@ -316,13 +316,16 @@ export function OnlineMatch() {
           ) : m.result && !busy ? (
             <ResultBanner view={view} m={m} onHome={leave} />
           ) : live && picking && turn?.kind === 'bowler' ? (
-            <BowlerPicker m={m} suggested={suggestBowler(m, me.ownerId, view.lineup)} disabled={waiting} timer={pickTimer} onPick={(playerId) => ask({ t: 'chooseBowler', playerId })} />
+            <BowlerPicker m={m} {...bowlerChoice(m, view, me.ownerId)} disabled={waiting} timer={pickTimer} onPick={(playerId) => ask({ t: 'chooseBowler', playerId })} />
           ) : live && picking && turn?.kind === 'batter' ? (
-            <BatterPicker m={m} out={outName} disabled={waiting} timer={pickTimer} onPick={(playerId) => ask({ t: 'chooseBatter', playerId })} />
+            <BatterPicker m={m} mode={view.mode} out={outName} disabled={waiting} timer={pickTimer} onPick={(playerId) => ask({ t: 'chooseBatter', playerId })} />
           ) : null
         }
         feed={
           <>
+            {view.mode === 'super' && view.superOver > 1 && !m.innings[0].balls.length && (
+              <div className="on-super-again" role="status">Tied! Super Over {view.superOver}</div>
+            )}
             <CommentaryFeed lines={commentary} max={wide ? 3 : 2} empty={`${m.tossText}.`} />
             {live && <TurnBanner view={view} busy={busy} />}
             {live && clock.paused && clock.claimAt !== null && (
@@ -487,14 +490,33 @@ function ResultBanner({ view, m, onHome }: { view: RoomView; m: MatchState; onHo
   );
 }
 
-function BowlerPicker({ m, suggested, disabled, timer, onPick }: {
-  m: MatchState; suggested: string; disabled: boolean; timer?: { ms: number; key: number }; onPick: (id: string) => void;
+/**
+ * Who may bowl and who the game would pick. In 5-a-side only the two bowlers and the third batter bowl, within their
+ * overs (modes.ts); everyone else is left off the list.
+ */
+function bowlerChoice(m: MatchState, view: RoomView, ownerId: string): { options: BowlerOption[]; suggested: string } {
+  if (isQuickMode(view.mode) && view.lineup) {
+    const options = modeBowlerOptions(m, view.mode, view.lineup, ownerId).filter((o) => o.reason !== 'Does not bowl');
+    const first = options.find((o) => o.eligible)?.player.id ?? '';
+    let suggested = first;
+    try {
+      suggested = suggestModeBowler(m, view.mode, view.lineup, ownerId);
+    } catch {
+      // Nobody can bowl: the server decides.
+    }
+    return { options, suggested };
+  }
+  return { options: bowlerOptions(m), suggested: suggestBowler(m, ownerId, view.lineup) };
+}
+
+function BowlerPicker({ m, options, suggested, disabled, timer, onPick }: {
+  m: MatchState; options: BowlerOption[]; suggested: string; disabled: boolean; timer?: { ms: number; key: number }; onPick: (id: string) => void;
 }) {
   const rows = bowlingCard(m, m.innings.length - 1);
   const inn = currentInnings(m);
   // Suggested first, then marked bowlers.
   const rank = (id: string, marked: boolean) => (id === suggested ? 0 : marked ? 1 : 2);
-  const opts = [...bowlerOptions(m)].sort((a, b) => rank(a.player.id, a.player.bowler) - rank(b.player.id, b.player.bowler));
+  const opts = [...options].sort((a, b) => rank(a.player.id, a.player.bowler) - rank(b.player.id, b.player.bowler));
   return (
     <PadSheet
       kicker={`Over ${Math.floor(inn.legalBalls / BALLS_PER_OVER) + 1}`}
@@ -522,8 +544,8 @@ function BowlerPicker({ m, suggested, disabled, timer, onPick }: {
   );
 }
 
-function BatterPicker({ m, out, disabled, timer, onPick }: {
-  m: MatchState; out?: string; disabled: boolean; timer?: { ms: number; key: number }; onPick: (id: string) => void;
+function BatterPicker({ m, mode, out, disabled, timer, onPick }: {
+  m: MatchState; mode: Mode; out?: string; disabled: boolean; timer?: { ms: number; key: number }; onPick: (id: string) => void;
 }) {
   const first = currentInnings(m).nextIn;
   return (
@@ -536,7 +558,7 @@ function BatterPicker({ m, out, disabled, timer, onPick }: {
     >
       <PickList
         label="Batters"
-        rows={nextBatterOptions(m).map((p, i) => ({
+        rows={modeBatterOptions(m, mode).map((p, i) => ({
           id: p.id,
           no: first + i,
           name: p.name,

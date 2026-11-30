@@ -5,6 +5,7 @@ import { applyEvent, digest, type MatchEvent } from './events';
 import { getGuest } from './guest';
 import { expectResult, resultSettled, saveFinished } from './onlineDb';
 import { PROTOCOL_VERSION, type ClientMessage, type Clock, type LobbyRoom, type RoomView, type ServerMessage } from './protocol';
+import { isQuickMode, type QuickMode } from './modes';
 
 const PING_MS = 5_000;
 /** No reply to a ping for this long means the connection is dead, even if the browser has not noticed. */
@@ -42,8 +43,8 @@ export const createRoom = async (nickname: string, open: boolean): Promise<strin
   (await post<{ code: string }>('/rooms', { nickname, open })).code;
 
 /** The room to go to for a quick match. While waiting in one, pass its code: the answer may be someone to join instead. */
-export const quickMatch = async (nickname: string, current?: string): Promise<string> =>
-  (await post<{ code: string }>('/quick', { nickname, current })).code;
+export const quickMatch = async (nickname: string, mode: QuickMode, current?: string): Promise<string> =>
+  (await post<{ code: string }>('/quick', { nickname, mode, current })).code;
 
 export const openRooms = async (): Promise<LobbyRoom[]> => (await post<{ rooms: LobbyRoom[] }>('/lobby', {})).rooms;
 
@@ -116,7 +117,11 @@ export const useOnline = create<OnlineState>((set, get) => {
       } else if (view.phase === 'finished' && match?.result && view.guest && view.end && view.finishedAt !== null) {
         const who = ({ ownerId, nickname }: typeof me) => ({ ownerId, nickname });
         await saveFinished(me.ownerId, [
-          { match, host: who(view.host), guest: who(view.guest), end: view.end, completedAt: view.finishedAt },
+          {
+            match, host: who(view.host), guest: who(view.guest), end: view.end, completedAt: view.finishedAt,
+            ...(isQuickMode(view.mode) ? { mode: view.mode } : {}),
+            ...(view.earlier?.length ? { earlier: view.earlier } : {}),
+          },
         ]);
         await resultSettled(view.code);
         set({ saved: 'yes' });
@@ -154,9 +159,11 @@ export const useOnline = create<OnlineState>((set, get) => {
     }
     // Recorded as soon as it arrives, even if the last ball is still being played out on screen.
     void record(m.view, m.match);
-    // The snapshot that follows the last ball waits for that ball. Any other replaces whatever we had.
+    // The snapshot that follows the last ball waits for that ball. So does the next Super Over after a tie, so the
+    // tying ball is seen first. Any other replaces whatever we had.
     const last = [...queue].reverse().find((q) => q.kind === 'event');
-    if (last?.kind === 'event' && last.seq === m.view.seq && get().match?.id === m.match?.id)
+    const again = m.view.mode === 'super' && !!m.match && !!get().match && get().match!.id !== m.match.id && m.view.seq === 0;
+    if (last?.kind === 'event' && ((last.seq === m.view.seq && get().match?.id === m.match?.id) || again))
       set({ queue: [...queue, { kind: 'snapshot', view: m.view, match: m.match }], clock: m.view.clock });
     else {
       set({ queue: [] });

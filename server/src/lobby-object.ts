@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { CreateLimit, LobbyBook, type Entry, type Listing } from '../../src/online/lobby';
+import { MODE_OVERS, type QuickMode } from '../../src/online/modes';
 import type { Access, LobbyRoom, Who } from '../../src/online/protocol';
-import { DEFAULT_OVERS } from '../../src/online/validate';
 import { randomCode } from './code';
 import type { Env } from './index';
 
@@ -40,17 +40,17 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** The room to go to for a quick match, or null if this person has made too many lately. */
-  quick(who: Who, ip: string, current: string | null): Promise<string | null> {
-    const turn = this.queue.then(() => this.pairUp(who, ip, current));
+  quick(who: Who, ip: string, current: string | null, mode: QuickMode): Promise<string | null> {
+    const turn = this.queue.then(() => this.pairUp(who, ip, current, mode));
     this.queue = turn.catch(() => undefined);
     return turn;
   }
 
-  private async pairUp(who: Who, ip: string, current: string | null): Promise<string | null> {
+  private async pairUp(who: Who, ip: string, current: string | null, mode: QuickMode): Promise<string | null> {
     this.prune();
     for (let i = 0; i < MAX_TRIES; i++) {
       const before = new Set(this.book.entries.keys());
-      const code = this.book.pair(who.ownerId, Date.now(), current);
+      const code = this.book.pair(who.ownerId, Date.now(), current, mode);
       for (const c of before) if (!this.book.entries.has(c)) this.save(c, null);
       if (!code) break;
       // They stay where they are; or the room confirms that it really is still waiting.
@@ -66,18 +66,18 @@ export class Lobby extends DurableObject<Env> {
     if (current) return current;
     const now = Date.now();
     if (!this.limit.allow(ip, now)) return null;
-    const made = await this.makeRoom(who, 'quick');
+    const made = await this.makeRoom(who, 'quick', mode);
     // Listed at once, before its maker has even connected, so that the next person is sent here.
     await this.announce(made, {
-      code: made, kind: 'quick', ownerId: who.ownerId, nickname: who.nickname, overs: DEFAULT_OVERS, since: now,
+      code: made, kind: 'quick', ownerId: who.ownerId, nickname: who.nickname, overs: MODE_OVERS[mode], mode, since: now,
     }, 0);
     return made;
   }
 
-  private async makeRoom(host: Who, access: Access): Promise<string> {
+  private async makeRoom(host: Who, access: Access, mode?: QuickMode): Promise<string> {
     for (let i = 0; i < 5; i++) {
       const code = randomCode();
-      if (await this.room(code).create(code, host, access)) return code;
+      if (await this.room(code).create(code, host, access, mode)) return code;
     }
     throw new Error('No free room code');
   }

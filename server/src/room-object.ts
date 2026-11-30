@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { HEARTBEAT_MS, type Listing } from '../../src/online/lobby';
+import { isQuickMode, type QuickMode } from '../../src/online/modes';
 import { isBot, parseClientMessage, type Access, type FinishedMatch, type RoomResults, type ServerMessage, type Who } from '../../src/online/protocol';
 import {
   KEEP_FINISHED_MS, STATE_VERSION, act, clockFor, connect, createRoom, deletesAt, disconnect, finishedMatch, isLive,
@@ -71,9 +72,9 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Called by the Worker. False when the code is already in use. */
-  async create(code: string, host: Who, access: Access): Promise<boolean> {
+  async create(code: string, host: Who, access: Access, mode?: QuickMode): Promise<boolean> {
     if (this.state || this.results.size) return false;
-    this.publish({ state: createRoom(code, host, Date.now(), access), events: [], send: 'none' });
+    this.publish({ state: createRoom(code, host, Date.now(), access, mode ?? 'standard'), events: [], send: 'none' });
     return true;
   }
 
@@ -199,6 +200,7 @@ export class Room extends DurableObject<Env> {
     if (!s || s.access === 'private' || s.phase !== 'waiting' || !s.host.connected) return null;
     return {
       code: s.code, kind: s.access, ownerId: s.host.ownerId, nickname: s.host.nickname, overs: s.overs, since: s.phaseAt,
+      ...(isQuickMode(s.mode) ? { mode: s.mode } : {}),
     };
   }
 

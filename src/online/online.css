@@ -117,6 +117,26 @@ a.title-item { box-sizing: border-box; }
 .home-menu.dice-menu .on-name-input { width: min(310px, 100%); border-radius: 14px; }
 .home-menu.dice-menu .on-join-row { width: min(310px, 100%); }
 .home-menu.dice-menu .on-join-row .on-name-input { width: auto; }
+/* Super Over: Quick Match turned round, blue lit from within with a red glow hugging its border. */
+.home-menu.dice-menu .dice-lit-blue {
+  overflow: hidden; border-color: #d3e7ff;
+  background: radial-gradient(ellipse at 50% 35%, #7cc0ff 0%, #2f8cff 45%, #1557c0 100%);
+  box-shadow: 0 0 0 2px #ff5a64, 0 0 8px 2px rgba(255, 80, 90, 0.7), 0 0 22px 5px rgba(60, 150, 255, 0.45), 0 5px 0 #0b3577;
+}
+.home-menu.dice-menu .dice-lit-blue:not(:disabled):hover, .home-menu.dice-menu .dice-lit-blue:not(:disabled):focus-visible {
+  border-color: #eef6ff;
+  background: radial-gradient(ellipse at 50% 35%, #94ccff 0%, #4a9bff 45%, #1d64d2 100%);
+}
+.home-menu .dice-lit-blue:disabled:hover { background: radial-gradient(ellipse at 50% 35%, #7cc0ff 0%, #2f8cff 45%, #1557c0 100%); border-color: #d3e7ff; }
+.home-menu.dice-menu .dice-lit-blue .title-extra { color: rgba(255, 255, 255, 0.9); }
+.on-title .home-menu > .dice-lit-blue:not(:disabled) {
+  animation: menu-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards, border-glow-red 2.4s ease-in-out infinite;
+  animation-delay: calc(200ms + var(--i, 0) * 70ms), 1.2s;
+}
+/* The red brightens and softens in turn, a little out of step with Quick Match's blue. */
+@keyframes border-glow-red {
+  50% { box-shadow: 0 0 0 2px #ff8c93, 0 0 12px 3px rgba(255, 80, 90, 0.95), 0 0 22px 5px rgba(60, 150, 255, 0.45), 0 5px 0 #0b3577; }
+}
 @media (prefers-reduced-motion: reduce) { .on-title .home-menu > .dice-lit:not(:disabled) { animation: none; } }
 .on-back { font-size: 0.95rem; opacity: 0.8; margin-top: 8px; }
 .on-name-input {
@@ -410,3 +430,37 @@ a.title-item { box-sizing: border-box; }
   .on-search-word { animation: none; }
   .on-search-dots::after { animation: none; content: '…'; }
 }
+
+/* Short modes: the starters beside the bench (SquadPicker.tsx). Each row swaps by drag, or by tapping two. */
+.on-squad-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.on-quick-lineup:has(.on-squad) { width: min(760px, 100%); }
+@media (max-width: 560px) { .on-squad-cols { grid-template-columns: 1fr; } }
+.on-squad-cols .on-sheet-group { margin-top: 10px; }
+.on-squad-row {
+  width: 100%; font: inherit; color: inherit; text-align: left; cursor: grab; border: 0;
+  border-left: 4px solid var(--team, var(--accent)); padding-left: 8px; touch-action: none;
+}
+.on-squad-cols section + section .on-squad-row { border-left-color: rgba(255, 255, 255, 0.2); }
+.on-squad-row:focus-visible { outline: 2px solid #ffd23a; outline-offset: 1px; }
+.on-squad-picked { background: rgba(255, 210, 58, 0.16) !important; box-shadow: inset 0 0 0 2px #ffd23a; }
+.on-squad-lifted { pointer-events: none; cursor: grabbing; }
+.on-squad-tag {
+  flex: none; min-width: 66px; padding: 3px 6px; border-radius: 6px; text-align: center;
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.14); color: #fff;
+}
+.on-squad-tag-bench { background: transparent; color: rgba(242, 247, 241, 0.45); border: 1px dashed rgba(255, 255, 255, 0.2); }
+.on-squad-bowls {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #b6f0c8;
+  border: 1px solid rgba(46, 160, 67, 0.6);
+}
+.on-squad-bowls .on-ball { background: #c8102e; box-shadow: inset 0 0 0 1.5px #fff; }
+
+/* A tied Super Over: the next one is announced before its first ball. */
+.on-super-again {
+  align-self: center; margin: 2px 0 6px; padding: 4px 14px; border-radius: 999px;
+  font-family: 'Russo One', system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em;
+  color: #1d1600; background: #f2b632; box-shadow: 0 0 14px rgba(242, 182, 50, 0.5);
+}
+.result-sub { margin-top: 4px; font-size: 0.85rem; color: var(--muted); }

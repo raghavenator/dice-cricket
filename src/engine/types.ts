@@ -24,6 +24,10 @@ export interface MatchSettings {
   /** Limited: overs per innings. Test: max overs per innings (0 = unlimited). */
   overs: number;
   bowlerMode: BowlerMode;
+  /** Most overs one bowler may bowl, in place of the usual fifth of the overs. Only the online short modes set it. */
+  bowlerCap?: number;
+  /** Wickets that end an innings, in place of every batter but one. Only the online Super Over sets it. */
+  wickets?: number;
 }
 
 export type DismissalHow = 'bowled' | 'caught' | 'lbw';

@@ -3,16 +3,20 @@ import { rollDice } from '../engine/dice';
 import { BALLS_PER_OVER, bowlerOptions, currentInnings, needsBowler, pickAutoBowler } from '../engine/match';
 import type { MatchState, Rng, Team } from '../engine/types';
 import { applyEvent, digest, type Auto, type MatchEvent } from './events';
-import { applyLineup, defaultLineup, lineupProblem, onlineSettings, type Lineup } from './lineup';
+import { applyLineup, defaultLineup, lineupProblem, type Lineup } from './lineup';
+import {
+  defaultModeLineup, isQuickMode, modeBatterOptions, modeBowlerOptions, modeLineupProblem, modeOvers, modeSettings, nextSuperOver, suggestModeBowler,
+  type Mode,
+} from './modes';
 import { BOT_ID_LENGTH, BOT_PREFIX, isBot, type Access, type AutoSettings, type Clock, type FinishedMatch, type MatchEnd, type Phase, type RoomAction, type RoomView, type SeatId, type SeatView, type TossState, type Turn, type Who } from './protocol';
-import { createOnlineMatch, nextBatterOptions, ownedId, splitOwnedId } from './rules';
+import { createOnlineMatch, ownedId, splitOwnedId } from './rules';
 import { DEFAULT_OVERS, OnlineError } from './validate';
 
 // The room is pure: no sockets, storage, timers or clock of its own. The server feeds it actions and the time,
 // saves the state it returns, passes messages on, and calls `tick` when `nextWake` says so.
 
 /** Raise when RoomState changes shape. Rooms saved in an older shape are left to expire. */
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 const SEC = 1000;
 const MIN = 60 * SEC;
@@ -41,6 +45,8 @@ export const BOT_NAMES = [
   'Ravi', 'Sam K', 'Jono', 'Imran', 'Kiwi Pete', 'Ash', 'Tom B', 'Raza', 'Benji', 'Matty', 'Shaz', 'Fitzy',
   'Sunny', 'Dev', 'Ollie', 'Kofi', 'Haris', 'Nathan', 'Zane', 'Vik',
 ];
+/** After a tied Super Over, a moment to take it in before the next one starts. */
+export const SUPER_AGAIN_MS = 3 * SEC;
 /** Rooms with nobody to play close after this. */
 export const IDLE_MS = 30 * MIN;
 /** Finished matches stay this long, so a player who lost connection can collect the result. */
@@ -69,6 +75,8 @@ export interface RoomState {
   phase: Phase;
   /** When the current phase began. */
   phaseAt: number;
+  /** How it is played: matchmaking rooms are 5-a-side or a Super Over; rooms people make are standard. */
+  mode: Mode;
   overs: number;
   host: SeatState;
   guest: SeatState | null;
@@ -76,6 +84,8 @@ export interface RoomState {
   removed: string[];
   toss: TossState | null;
   match: MatchState | null;
+  /** Tied Super Overs before the one being played, oldest first. */
+  superOvers: MatchState[];
   matchNo: number;
   /** A new batter is at the crease and their captain may still swap them. */
   batterPending: boolean;
@@ -113,11 +123,14 @@ const newSeat = ({ ownerId, nickname }: Who): SeatState => ({
   ready: false, auto: { roll: true, batter: true, bowler: true }, wantsRematch: false, left: false,
 });
 
-export function createRoom(code: string, host: Who, now: number, access: Access = 'private'): RoomState {
+export function createRoom(code: string, host: Who, now: number, access: Access = 'private', mode: Mode = 'standard'): RoomState {
+  // Only matchmaking plays the short modes.
+  if (mode !== 'standard' && access !== 'quick') throw new OnlineError('That game mode is only for matchmaking');
+  if (access === 'quick' && mode === 'standard') throw new OnlineError('Choose a game mode');
   return {
-    code, access, createdAt: now, phase: 'waiting', phaseAt: now, overs: DEFAULT_OVERS,
+    code, access, createdAt: now, phase: 'waiting', phaseAt: now, mode, overs: modeOvers(mode, DEFAULT_OVERS),
     host: { ...newSeat(host), awaySince: now }, guest: null, removed: [],
-    toss: null, match: null, matchNo: 0, batterPending: false, end: null,
+    toss: null, match: null, superOvers: [], matchNo: 0, batterPending: false, end: null,
     seq: 0, nextBallAt: 0, deadline: null, remaining: null,
   };
 }
@@ -147,6 +160,19 @@ export function currentTurn(s: RoomState): Turn | null {
   if (s.batterPending) return { seat: seatOfTeam(s, inn.battingTeamId), kind: 'batter' };
   if (needsBowler(s.match)) return { seat: seatOfTeam(s, inn.bowlingTeamId), kind: 'bowler' };
   return { seat: seatOfTeam(s, inn.battingTeamId), kind: 'roll' };
+}
+
+/** The starters a team gets until its captain changes them, in this room's mode. */
+export const defaultFor = (s: Pick<RoomState, 'mode'>, team: Team): Lineup =>
+  isQuickMode(s.mode) ? defaultModeLineup(team, s.mode) : defaultLineup(team);
+
+/** Why this lineup cannot be used in this room, or null. */
+export const problemFor = (s: Pick<RoomState, 'mode' | 'overs'>, team: Team, l: Lineup): string | null =>
+  isQuickMode(s.mode) ? modeLineupProblem(team, l, s.mode) : lineupProblem(team, l, s.overs);
+
+/** The bowler the game picks for a seat: the mode's choice in the short modes, otherwise the plan or the usual one. */
+function pickBowler(s: RoomState, seat: SeatState): string {
+  return isQuickMode(s.mode) ? suggestModeBowler(s.match!, s.mode, seat.lineup!, seat.ownerId) : suggestBowler(s.match!, seat.ownerId, seat.lineup);
 }
 
 /** The planned bowler for the coming over if they can bowl it, otherwise the usual automatic choice. */
@@ -197,7 +223,10 @@ export function viewFor(s: RoomState, seat: SeatId, now: number): RoomView {
     access: s.access,
     phase: s.phase,
     you: seat,
+    mode: s.mode,
     overs: s.overs,
+    superOver: s.superOvers.length + 1,
+    ...(s.superOvers.length ? { earlier: s.superOvers } : {}),
     seq: s.seq,
     host: seatView(s.host),
     guest: s.guest && seatView(s.guest),
@@ -213,7 +242,11 @@ export function viewFor(s: RoomState, seat: SeatId, now: number): RoomView {
 export function finishedMatch(s: RoomState): FinishedMatch | null {
   if (s.phase !== 'finished' || !s.match?.result || !s.guest || !s.end) return null;
   const who = ({ ownerId, nickname }: SeatState): Who => ({ ownerId, nickname });
-  return { match: s.match, host: who(s.host), guest: who(s.guest), end: s.end, completedAt: s.phaseAt };
+  return {
+    match: s.match, host: who(s.host), guest: who(s.guest), end: s.end, completedAt: s.phaseAt,
+    ...(isQuickMode(s.mode) ? { mode: s.mode } : {}),
+    ...(s.superOvers.length ? { earlier: s.superOvers } : {}),
+  };
 }
 
 /** When every person last left, or null if someone is here. A computer opponent does not count. */
@@ -266,6 +299,8 @@ function close(s: RoomState, now: number) {
 /** Whether the player whose turn it is has left this kind of move to the game. */
 function isAuto(s: RoomState, turn: Turn): boolean {
   const { auto } = s[turn.seat]!;
+  // A Super Over has one bowler, so there is nothing to choose.
+  if (turn.kind === 'bowler' && s.mode === 'super') return true;
   return turn.kind === 'roll' ? auto.roll : turn.kind === 'batter' ? auto.batter : turn.kind === 'bowler' && auto.bowler;
 }
 
@@ -327,22 +362,39 @@ function doRoll(s: RoomState, out: SeqEvent[], { now, rng }: Ctx, auto?: Auto) {
   const rolls = rollDice(rng);
   emit(s, out, { type: 'ball', rolls, ...(auto ? { auto } : {}) });
   s.nextBallAt = now + (rolls.roll2 === undefined ? BALL_GAP_MS : CHECK_GAP_MS);
+  if (s.match!.result?.kind === 'tie' && s.mode === 'super') {
+    // Level: another Super Over, straight away. Both screens get the new match in a snapshot.
+    s.superOvers.push(s.match!);
+    s.matchNo++;
+    s.match = nextSuperOver(s.match!, matchId(s), now, s.superOvers.length + 1);
+    s.seq = 0;
+    s.nextBallAt += SUPER_AGAIN_MS + INNINGS_GAP_MS;
+    s.batterPending = false;
+    armClock(s, now);
+    return;
+  }
   if (s.match!.result) {
     finish(s, { kind: 'played' }, now);
     return;
   }
   if (s.match!.innings.length > before) s.nextBallAt += INNINGS_GAP_MS;
   // With one player left there is nothing to choose.
-  s.batterPending = nextBatterOptions(s.match!).length > 1;
+  s.batterPending = modeBatterOptions(s.match!, s.mode).length > 1;
   armClock(s, now);
 }
 
 function doBowler(s: RoomState, out: SeqEvent[], playerId: string, now: number, auto?: Auto) {
+  if (isQuickMode(s.mode)) {
+    const seat = s[seatOfTeam(s, currentInnings(s.match!).bowlingTeamId)]!;
+    const opt = modeBowlerOptions(s.match!, s.mode, seat.lineup!, seat.ownerId).find((o) => o.player.id === playerId);
+    if (!opt?.eligible) throw new OnlineError(opt?.reason ?? 'That player cannot bowl this over');
+  }
   emit(s, out, { type: 'bowler', playerId, ...(auto ? { auto } : {}) });
   armClock(s, now);
 }
 
 function doBatter(s: RoomState, out: SeqEvent[], playerId: string, now: number, auto?: Auto) {
+  if (!modeBatterOptions(s.match!, s.mode).some((p) => p.id === playerId)) throw new OnlineError('That player cannot bat now');
   emit(s, out, { type: 'batter', playerId, ...(auto ? { auto } : {}) });
   s.batterPending = false;
   armClock(s, now);
@@ -354,15 +406,17 @@ function doTossCall(s: RoomState, call: 'heads' | 'tails', { now, rng }: Ctx) {
   armClock(s, now);
 }
 
+/** Codes get reused over time, so a match's id also carries when the room was made. */
+const matchId = (s: RoomState) => `${s.code}-${s.createdAt.toString(36)}-${s.matchNo}`;
+
 function doTossChoice(s: RoomState, choice: 'bat' | 'bowl', { now }: Ctx) {
   const toss = s.toss!;
   const side = (x: SeatState) => ({ ownerId: x.ownerId, nickname: x.nickname, team: applyLineup(x.team!, x.lineup!) });
   toss.choice = choice;
   s.matchNo++;
-  // Codes get reused over time, so the id also carries when the room was made.
-  const id = `${s.code}-${s.createdAt.toString(36)}-${s.matchNo}`;
+  s.superOvers = [];
   s.match = createOnlineMatch(
-    id, side(s.host), side(s.guest!), onlineSettings(s.overs), { winnerId: s[toss.winner!]!.ownerId, choice }, now,
+    matchId(s), side(s.host), side(s.guest!), modeSettings(s.mode, s.overs), { winnerId: s[toss.winner!]!.ownerId, choice }, now,
   );
   s.seq = 0;
   s.nextBallAt = now + INNINGS_GAP_MS;
@@ -400,9 +454,9 @@ function startQuick(s: RoomState, { now, rng }: Ctx) {
     return;
   }
   for (const seat of seats) {
-    if (!seat.team || !seat.lineup || lineupProblem(seat.team, seat.lineup, s.overs)) {
+    if (!seat.team || !seat.lineup || problemFor(s, seat.team, seat.lineup)) {
       seat.team = seat.team ?? structuredClone(PRESET_TEAMS[Math.min(PRESET_TEAMS.length - 1, Math.floor(rng() * PRESET_TEAMS.length))]);
-      seat.lineup = defaultLineup(seat.team);
+      seat.lineup = defaultFor(s, seat.team);
     }
     seat.ready = true;
   }
@@ -412,9 +466,13 @@ function startQuick(s: RoomState, { now, rng }: Ctx) {
 const ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const pickOne = <T,>(xs: readonly T[], rng: Rng): T => xs[Math.min(xs.length - 1, Math.floor(rng() * xs.length))];
 
-/** A random sample team other than the host's, with its batting order shuffled a little: one or two neighbours swapped. */
-export function botTeam(hostTeamId: string | null, rng: Rng): { team: Team; lineup: Lineup } {
+/**
+ * A random sample team other than the host's. In a short mode it plays its default starters; otherwise its batting
+ * order is shuffled a little: one or two neighbours swapped.
+ */
+export function botTeam(hostTeamId: string | null, rng: Rng, mode: Mode = 'standard'): { team: Team; lineup: Lineup } {
   const team = structuredClone(pickOne(PRESET_TEAMS.filter((t) => t.id !== hostTeamId), rng));
+  if (isQuickMode(mode)) return { team, lineup: defaultModeLineup(team, mode) };
   const lineup = defaultLineup(team);
   const order = lineup.battingOrder;
   const swaps = 1 + Math.floor(rng() * 2);
@@ -435,7 +493,7 @@ function addBot(s: RoomState, { now, rng }: Ctx) {
   let ownerId = BOT_PREFIX;
   while (ownerId.length < BOT_ID_LENGTH) ownerId += pickOne([...ID_CHARS], rng);
   const names = BOT_NAMES.filter((n) => n.toLowerCase() !== s.host.nickname.trim().toLowerCase());
-  const { team, lineup } = botTeam(s.host.team?.id ?? null, rng);
+  const { team, lineup } = botTeam(s.host.team?.id ?? null, rng, s.mode);
   s.guest = { ...newSeat({ ownerId, nickname: pickOne(names, rng) }), connected: true, team, lineup, ready: true };
   beginSetup(s, now);
 }
@@ -455,6 +513,8 @@ function playTurn(s: RoomState, events: SeqEvent[], ctx: Ctx): Step['send'] {
   const { now, rng } = ctx;
   const turn = currentTurn(s)!;
   const why: Auto = isAuto(s, turn) ? 'setting' : 'timeout';
+  // A new match (another Super Over) goes out whole.
+  const before = s.match?.id;
   switch (turn.kind) {
     case 'tossCall':
       doTossCall(s, rng() < 0.5 ? 'heads' : 'tails', ctx);
@@ -463,18 +523,17 @@ function playTurn(s: RoomState, events: SeqEvent[], ctx: Ctx): Step['send'] {
       doTossChoice(s, rng() < 0.5 ? 'bat' : 'bowl', ctx);
       return 'snapshot';
     case 'bowler': {
-      const seat = s[turn.seat]!;
-      doBowler(s, events, suggestBowler(s.match!, seat.ownerId, seat.lineup), now, why);
+      doBowler(s, events, pickBowler(s, s[turn.seat]!), now, why);
       break;
     }
     case 'batter':
-      doBatter(s, events, nextBatterOptions(s.match!)[0].id, now, why);
+      doBatter(s, events, modeBatterOptions(s.match!, s.mode)[0].id, now, why);
       break;
     case 'roll':
       doRoll(s, events, ctx, why);
       break;
   }
-  return s.phase === 'finished' ? 'snapshot' : 'none';
+  return s.phase === 'finished' || s.match?.id !== before ? 'snapshot' : 'none';
 }
 
 // ---------- The four ways a room changes ----------
@@ -525,8 +584,9 @@ export function act(s0: RoomState, ownerId: string, a: RoomAction, ctx: Ctx): St
   const { now } = ctx;
   const events: SeqEvent[] = [];
   const done = (send: Step['send']): Step => ({ state: s, events, send });
-  // Match moves send only events, unless the match just ended.
-  const moved = () => done(s.phase === 'finished' ? 'snapshot' : 'none');
+  // Match moves send only events, unless the match just ended or another Super Over began.
+  const before = s.match?.id;
+  const moved = () => done(s.phase === 'finished' || s.match?.id !== before ? 'snapshot' : 'none');
 
   const inSetup = () => {
     if (!isOpen(s)) throw new OnlineError('That can only be changed before the match');
@@ -540,7 +600,7 @@ export function act(s0: RoomState, ownerId: string, a: RoomAction, ctx: Ctx): St
   switch (a.t) {
     case 'setSettings': {
       inSetup();
-      if (s.access === 'quick') throw new OnlineError('Quick matches are always 5 overs');
+      if (s.access === 'quick') throw new OnlineError('The overs are set by the game mode');
       if (id !== 'host') throw new OnlineError('Only the host can change the overs');
       if (a.overs === s.overs) return done('none');
       s.overs = a.overs;
@@ -570,14 +630,14 @@ export function act(s0: RoomState, ownerId: string, a: RoomAction, ctx: Ctx): St
       const team = isPublic(s) ? structuredClone(PRESET_TEAMS.find((t) => t.id === a.team.id)) : a.team;
       if (!team) throw new OnlineError('Only the sample teams can be used against strangers');
       me.team = team;
-      me.lineup = defaultLineup(team);
+      me.lineup = defaultFor(s, team);
       me.ready = false;
       return done('room');
     }
     case 'setLineup': {
       inSetup();
       if (!me.team) throw new OnlineError('Choose a team first');
-      const problem = lineupProblem(me.team, a.lineup, s.overs);
+      const problem = problemFor(s, me.team, a.lineup);
       if (problem) throw new OnlineError(problem);
       me.lineup = a.lineup;
       me.ready = false;
@@ -586,7 +646,7 @@ export function act(s0: RoomState, ownerId: string, a: RoomAction, ctx: Ctx): St
     case 'ready': {
       if (s.phase !== 'setup') throw new OnlineError('You can get ready once your opponent has joined');
       if (!me.team || !me.lineup) throw new OnlineError('Choose a team first');
-      const problem = lineupProblem(me.team, me.lineup, s.overs);
+      const problem = problemFor(s, me.team, me.lineup);
       if (problem) throw new OnlineError(problem);
       me.ready = true;
       if (s.host.ready && s.guest!.ready) {

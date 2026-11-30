@@ -1,10 +1,11 @@
 import type { MatchState, Team } from '../engine/types';
 import type { MatchEvent } from './events';
 import { parseLineup, type Lineup } from './lineup';
+import type { Mode, QuickMode } from './modes';
 import { OnlineError, asObject, parseId, parseNickname, parseSettings, parseTeam } from './validate';
 
 /** Raise whenever messages, or the engine rules behind them, change. Old tabs are told to refresh. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
@@ -99,6 +100,10 @@ export interface FinishedMatch {
   guest: Who;
   end: MatchEnd;
   completedAt: number;
+  /** Matchmaking's short modes. Absent for a standard match. */
+  mode?: QuickMode;
+  /** Tied Super Overs before the one that decided it, oldest first. */
+  earlier?: MatchState[];
 }
 
 /** Reply to asking a room for results that were missed. */
@@ -127,7 +132,12 @@ export interface RoomView {
   access: Access;
   phase: Phase;
   you: SeatId;
+  mode: Mode;
   overs: number;
+  /** Which Super Over this is: 1, or more after ties. */
+  superOver: number;
+  /** The tied Super Overs before this one, once there are any. */
+  earlier?: MatchState[];
   /** Number of the last match event included. */
   seq: number;
   host: SeatView;

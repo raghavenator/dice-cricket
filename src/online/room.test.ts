@@ -4,11 +4,12 @@ import { battingCard } from '../engine/stats';
 import type { MatchState, Rng, Team } from '../engine/types';
 import { applyEvent, digest } from './events';
 import { autoPlan, defaultLineup, lineupProblem } from './lineup';
+import { defaultModeLineup, isQuickMode, modeBowlerOptions, modeLineupProblem, type Mode } from './modes';
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, isBot, normalizeCode, parseClientMessage, type Access, type RoomAction, type SeatId } from './protocol';
 import {
   BOT_NAMES, BOT_THINK_MS, BOT_WAIT_MS,
   BALL_GAP_MS, CHECK_GAP_MS, CLAIM_MS, IDLE_MS, INNINGS_GAP_MS, KEEP_FINISHED_MS, PICK_MS, QUICK_SETUP_MS, RESUME_MS, ROLL_MS, TOSS_MS,
-  act, connect, createRoom, currentTurn, deletesAt, disconnect, finishedMatch, nextWake, tick, viewFor,
+  SUPER_AGAIN_MS, act, botTeam, connect, createRoom, currentTurn, deletesAt, disconnect, finishedMatch, nextWake, tick, viewFor,
   type RoomState, type Step,
 } from './room';
 import { nextBatterOptions } from './rules';
@@ -42,9 +43,9 @@ class Sim {
   clientSeq = 0;
   sent: Step[] = [];
 
-  constructor(seed = 1, access: Access = 'private') {
+  constructor(seed = 1, access: Access = 'private', mode: Mode = access === 'quick' ? 'five' : 'standard') {
     this.rng = seeded(seed);
-    this.state = createRoom('K7M4QP', { ownerId: IDS.host, nickname: 'Raj' }, this.now, access);
+    this.state = createRoom('K7M4QP', { ownerId: IDS.host, nickname: 'Raj' }, this.now, access, mode);
   }
 
   private take(step: Step): Step {
@@ -58,7 +59,8 @@ class Sim {
       expect(digest(this.client)).toBe(e.digest);
     }
     if (step.send === 'snapshot') {
-      if (step.events.length) expect(this.client).toEqual(this.state.match);
+      // After a tied Super Over the snapshot brings a new match, so the events applied to the old one stop there.
+      if (step.events.length && this.client?.id === this.state.match?.id) expect(this.client).toEqual(this.state.match);
       this.client = this.state.match;
       this.clientSeq = this.state.seq;
     }
@@ -120,7 +122,9 @@ class Sim {
   bowlerPick() {
     const turn = currentTurn(this.state)!;
     expect(turn.kind).toBe('bowler');
-    const o = bowlerOptions(this.state.match!).filter((x) => x.eligible);
+    const { mode, match } = this.state;
+    const seat = this.state[turn.seat]!;
+    const o = (isQuickMode(mode) ? modeBowlerOptions(match!, mode, seat.lineup!, seat.ownerId) : bowlerOptions(match!)).filter((x) => x.eligible);
     return this.act(turn.seat, { t: 'chooseBowler', playerId: o[Math.floor(this.rng() * o.length)].player.id });
   }
   /** Roll these dice, after any animation and choosing a bowler if needed. */
@@ -913,7 +917,7 @@ describe('quick match', () => {
   it('is always five overs with sample teams, and nobody is in charge', () => {
     const s = quick();
     expect(s.state.overs).toBe(5);
-    s.fails('host', { t: 'setSettings', overs: 1 }, /5 overs/);
+    s.fails('host', { t: 'setSettings', overs: 1 }, /game mode/);
     s.fails('host', { t: 'removeGuest' }, /Leave/);
     s.fails('host', { t: 'setTeam', team: { ...hawks, id: 't-mine' } }, /sample/);
     s.fails('host', { t: 'setOpen', on: false });
@@ -933,7 +937,8 @@ describe('quick match', () => {
     const s = quick();
     expect(s.state.deadline).toBe(s.now + QUICK_SETUP_MS);
     s.act('host', { t: 'setTeam', team: rhinos });
-    const l = { ...defaultLineup(rhinos), battingOrder: rhinos.players.map((p) => p.id).reverse() };
+    const d = defaultModeLineup(rhinos, 'five');
+    const l = { ...d, battingOrder: [d.battingOrder[1], d.battingOrder[0], ...d.battingOrder.slice(2)] };
     s.act('host', { t: 'setLineup', lineup: l });
     s.wait(QUICK_SETUP_MS - 1);
     expect(s.state.phase).toBe('setup');
@@ -1036,12 +1041,20 @@ describe('computer opponent', () => {
     expect(BOT_NAMES).toContain(bot.nickname);
     expect(bot.team!.id).not.toBe(hawks.id);
     expect(PRESET_TEAMS.map((t) => t.id)).toContain(bot.team!.id);
-    expect(lineupProblem(bot.team!, bot.lineup!, 5)).toBeNull();
-    // Its batting order is shuffled a little, not left as it is or scrambled.
-    const order = defaultLineup(bot.team!).battingOrder;
-    const moved = bot.lineup!.battingOrder.filter((id, i) => id !== order[i]).length;
-    expect(moved).toBeGreaterThanOrEqual(2);
-    expect(moved).toBeLessThanOrEqual(4);
+    // In a short mode it plays its default starters.
+    expect(bot.lineup).toEqual(defaultModeLineup(bot.team!, 'five'));
+    expect(modeLineupProblem(bot.team!, bot.lineup!, 'five')).toBeNull();
+  });
+
+  it('shuffles a full batting order a little, not leaving it as it is or scrambling it', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { team, lineup } = botTeam(hawks.id, seeded(seed));
+      expect(lineupProblem(team, lineup, 5)).toBeNull();
+      const order = defaultLineup(team).battingOrder;
+      const moved = lineup.battingOrder.filter((id, i) => id !== order[i]).length;
+      expect(moved).toBeGreaterThanOrEqual(2);
+      expect(moved).toBeLessThanOrEqual(4);
+    }
   });
 
   it('is never added to private or open rooms, or while the searcher is away', () => {
@@ -1111,7 +1124,8 @@ describe('random play', () => {
     const seats: SeatId[] = ['host', 'guest'];
     const phases = new Set<string>();
     for (let seed = 1; seed <= 150; seed++) {
-      const s = new Sim(seed, (['private', 'open', 'quick'] as const)[seed % 3]);
+      const kind = seed % 4;
+      const s = new Sim(seed, (['private', 'open', 'quick', 'quick'] as const)[kind], kind === 3 ? 'super' : undefined);
       const r = seeded(seed * 7919);
       const any = <T,>(xs: T[]): T => xs[Math.floor(r() * xs.length)];
       for (let i = 0; i < 250; i++) {
@@ -1149,5 +1163,160 @@ describe('random play', () => {
       }
     }
     expect([...phases].sort()).toEqual(['closed', 'finished', 'playing', 'setup', 'toss', 'waiting']);
+  });
+});
+
+
+describe('5-a-side quick match', () => {
+  /** Both seated with sample teams, ready, the host batting first, everyone choosing for themselves. */
+  const play = (seed = 1) => {
+    const s = new Sim(seed, 'quick', 'five');
+    s.toSetup(hawks, rhinos);
+    s.act('host', { t: 'ready' });
+    s.act('guest', { t: 'ready' });
+    s.act('guest', { t: 'callToss', call: 'heads' });
+    const winner = s.state.toss!.winner!;
+    s.act(winner, { t: 'chooseInnings', choice: winner === 'host' ? 'bat' : 'bowl' });
+    return s;
+  };
+
+  it('plays only the five starters, with two bowlers allowed two overs each', () => {
+    const s = play();
+    const m = s.state.match!;
+    expect(m.teams.map((t) => t.players.length)).toEqual([5, 5]);
+    expect(m.settings).toMatchObject({ overs: 5, bowlerCap: 2 });
+    const d = defaultModeLineup(hawks, 'five');
+    expect(m.teams[0].players.map((p) => p.id)).toEqual(d.battingOrder.map((id) => `${IDS.host}/${id}`));
+  });
+
+  it('refuses starters that are not five different squad players with the bowlers last', () => {
+    const s = new Sim(1, 'quick', 'five').toSetup();
+    const d = defaultModeLineup(hawks, 'five');
+    s.fails('host', { t: 'setLineup', lineup: defaultLineup(hawks) }, /Pick 5/);
+    s.fails('host', { t: 'setLineup', lineup: { ...d, bowlers: [d.battingOrder[0], d.battingOrder[1]] } }, /bowlers/);
+    // A bench player can come in for anyone.
+    const benched = hawks.players.find((p) => !d.battingOrder.includes(p.id))!.id;
+    const order = [benched, ...d.battingOrder.slice(1)];
+    s.act('host', { t: 'setLineup', lineup: { battingOrder: order, bowlers: order.slice(3) } });
+  });
+
+  it('lets only the two bowlers (2 overs each) and the third batter (1 over) bowl, and never into a dead end', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = play(seed);
+      const bowled = new Map<string, number>();
+      let guard = 0;
+      while (s.state.phase === 'playing' && guard++ < 400) {
+        const turn = currentTurn(s.state)!;
+        if (turn.kind === 'bowler') {
+          const seat = s.state[turn.seat]!;
+          const quota = new Set([...seat.lineup!.bowlers, seat.lineup!.battingOrder[2]].map((id) => `${seat.ownerId}/${id}`));
+          const anyone = s.state.match!.teams.find((t) => t.id === currentInnings(s.state.match!).bowlingTeamId)!.players;
+          for (const p of anyone.filter((x) => !quota.has(x.id))) s.fails(turn.seat, { t: 'chooseBowler', playerId: p.id });
+          s.bowlerPick();
+          const id = currentInnings(s.state.match!).bowlerId!;
+          bowled.set(id, (bowled.get(id) ?? 0) + 1);
+        } else if (turn.kind === 'batter') s.act(turn.seat, { t: 'chooseBatter', playerId: nextBatterOptions(s.state.match!)[0].id });
+        else s.roll(1 + Math.floor(s.rng() * 6));
+      }
+      expect(s.state.phase).toBe('finished');
+      for (const [id, n] of bowled) {
+        const seat = id.startsWith(IDS.host) ? s.state.host : s.state.guest!;
+        const third = `${seat.ownerId}/${seat.lineup!.battingOrder[2]}`;
+        expect(n).toBeLessThanOrEqual(id === third ? 1 : 2);
+      }
+    }
+  });
+
+  it('ends an innings at four wickets', () => {
+    const s = play(3);
+    for (let i = 0; i < 4; i++) {
+      s.roll(5, 4);
+      if (currentTurn(s.state)?.kind === 'batter') s.act(currentTurn(s.state)!.seat, { t: 'chooseBatter', playerId: nextBatterOptions(s.state.match!)[0].id });
+    }
+    expect(s.state.match!.innings[0]).toMatchObject({ wickets: 4, done: true, endReason: 'allOut' });
+    expect(s.state.match!.innings.length).toBe(2);
+  });
+
+  it('pairs only with someone after the same mode, and its bot plays the same mode', () => {
+    const s = new Sim(1, 'quick', 'five');
+    s.connect('host');
+    s.act('host', { t: 'setTeam', team: hawks });
+    s.wait(BOT_WAIT_MS);
+    expect(modeLineupProblem(s.state.guest!.team!, s.state.guest!.lineup!, 'five')).toBeNull();
+  });
+});
+
+describe('Super Over', () => {
+  const play = (seed = 1) => {
+    const s = new Sim(seed, 'quick', 'super');
+    s.toSetup(hawks, rhinos);
+    s.act('host', { t: 'ready' });
+    s.act('guest', { t: 'ready' });
+    s.act('guest', { t: 'callToss', call: 'heads' });
+    const winner = s.state.toss!.winner!;
+    s.act(winner, { t: 'chooseInnings', choice: winner === 'host' ? 'bat' : 'bowl' });
+    return s;
+  };
+
+  it('is one over a side with three batters and a bowler, who bowls it on his own', () => {
+    const s = play();
+    const m = s.state.match!;
+    expect(s.state.overs).toBe(1);
+    expect(m.teams.map((t) => t.players.length)).toEqual([4, 4]);
+    expect(m.settings).toMatchObject({ overs: 1, wickets: 2 });
+    // Nobody chooses the bowler: there is only one, so the game puts him on at once.
+    expect(currentTurn(s.state)?.kind).toBe('bowler');
+    expect(s.state.deadline).toBe(Math.max(s.now, s.state.nextBallAt));
+    s.now = s.state.deadline!;
+    s.tick();
+    const d = defaultModeLineup(rhinos, 'super');
+    expect(currentInnings(s.state.match!).bowlerId).toBe(`${IDS.guest}/${d.bowlers[0]}`);
+  });
+
+  it('defaults to the top three batters and the lowest bowler', () => {
+    const d = defaultModeLineup(hawks, 'super');
+    const bowlers = hawks.players.filter((p) => p.bowler);
+    expect(d.battingOrder.slice(0, 3)).toEqual(hawks.players.filter((p) => p.id !== bowlers[bowlers.length - 1].id).slice(0, 3).map((p) => p.id));
+    expect(d.bowlers).toEqual([bowlers[bowlers.length - 1].id]);
+  });
+
+  it('ends an innings at two wickets, and the bowler never bats', () => {
+    const s = play(2);
+    s.roll(5, 4);
+    // After the first wicket only the third batter can come in, so there is nothing to choose.
+    expect(s.state.batterPending).toBe(false);
+    s.roll(5, 4);
+    expect(s.state.match!.innings[0]).toMatchObject({ wickets: 2, done: true });
+    const bat = s.state.match!.teams.find((t) => t.id === s.state.match!.innings[0].battingTeamId)!;
+    const faced = new Set(s.state.match!.innings[0].balls.map((b) => b.batterId));
+    expect(faced.has(bat.players.find((p) => p.bowler)!.id)).toBe(false);
+  });
+
+  it('plays another Super Over after a tie, the other side batting first, and keeps the tied one', () => {
+    const s = play(4);
+    const first = s.state.match!;
+    // Six dots each way: 0 v 0.
+    s.wait(0);
+    for (let i = 0; i < 12; i++) s.roll(5, 2);
+    expect(s.state.phase).toBe('playing');
+    expect(s.state.superOvers).toHaveLength(1);
+    expect(s.state.superOvers[0].result?.kind).toBe('tie');
+    const next = s.state.match!;
+    expect(next.id).not.toBe(first.id);
+    expect(next.order).toEqual([first.order[1], first.order[0]]);
+    expect(s.sent[s.sent.length - 1].send).toBe('snapshot');
+    expect(viewFor(s.state, 'host', s.now)).toMatchObject({ superOver: 2, earlier: [s.state.superOvers[0]] });
+    expect(s.state.nextBallAt).toBeGreaterThanOrEqual(s.now + SUPER_AGAIN_MS);
+    s.roll(6);
+    for (let i = 0; i < 5; i++) s.roll(5, 2);
+    for (let i = 0; i < 6; i++) s.roll(5, 2);
+    expect(s.state.phase).toBe('finished');
+    expect(finishedMatch(s.state)).toMatchObject({ mode: 'super', earlier: [s.state.superOvers[0]] });
+    expect(s.state.superOvers[0].id).toBe(first.id);
+  });
+
+  it('is only for matchmaking', () => {
+    expect(() => createRoom('K7M4QP', { ownerId: IDS.host, nickname: 'Raj' }, 0, 'private', 'super')).toThrow(OnlineError);
+    expect(() => createRoom('K7M4QP', { ownerId: IDS.host, nickname: 'Raj' }, 0, 'quick', 'standard')).toThrow(OnlineError);
   });
 });

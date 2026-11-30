@@ -3,6 +3,7 @@ import { MatchCharts } from '../components/Charts';
 import { BotMark } from './BotMark';
 import { BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
 import { ScorecardOrderToggle } from '../components/ScorecardOrder';
+import { modeName } from './modes';
 import { goBack } from './nav';
 import { useScorecardOrder } from './scorecardOrder';
 import { asMine, sideOf } from './statMatches';
@@ -33,7 +34,15 @@ export function OnlineMatchView({ matchId }: { matchId: string }) {
           <p className="muted small">
             {rec.host.nickname}<BotMark ownerId={rec.host.ownerId} /> v {rec.guest.nickname}<BotMark ownerId={rec.guest.ownerId} /> · {new Date(rec.completedAt).toLocaleString()} · {m.tossText}
           </p>
-          <div className="result-banner"><div className="result-title">🏆 {m.result?.text}</div></div>
+          <div className="result-banner">
+            <div className="result-title">🏆 {m.result?.text}</div>
+            {rec.mode && (
+              <div className="result-sub">
+                {modeName(rec.mode)}
+                {rec.earlier?.length ? ` · decided in Super Over ${rec.earlier.length + 1}, after ${rec.earlier.length} tied` : ''}
+              </div>
+            )}
+          </div>
           <InningsTabs m={m} value={idx} onChange={setIdx} />
           <ScorecardOrderToggle value={order} onChange={setOrder} />
           {order === 'charts-first' && <MatchCharts m={m} idx={idx} />}

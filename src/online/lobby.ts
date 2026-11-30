@@ -1,3 +1,4 @@
+import type { QuickMode } from './modes';
 import type { LobbyRoom } from './protocol';
 
 // Which rooms strangers can join. Pure, like room.ts: the server's Lobby object saves it and keeps the time.
@@ -9,6 +10,8 @@ export interface Listing {
   ownerId: string;
   nickname: string;
   overs: number;
+  /** A quick room's game mode: strangers are only paired for the same one. */
+  mode?: QuickMode;
   /** When the wait began. */
   since: number;
 }
@@ -90,8 +93,8 @@ export class LobbyBook {
    * `current` is the room they are already waiting in. They are only ever moved to someone who has waited longer, so
    * two waiting players can never swap places, and never out of a room someone is on their way to.
    */
-  pair(ownerId: string, now: number, current: string | null): string | null {
-    const quick = [...this.entries.values()].filter((e) => e.kind === 'quick' && e.seen + EXPIRE_MS > now);
+  pair(ownerId: string, now: number, current: string | null, mode: QuickMode = 'five'): string | null {
+    const quick = [...this.entries.values()].filter((e) => e.kind === 'quick' && (e.mode ?? 'five') === mode && e.seen + EXPIRE_MS > now);
     const own = quick.find((e) => e.ownerId === ownerId);
     const other = quick
       .filter((e) => e.ownerId !== ownerId && e.reservedUntil <= now)

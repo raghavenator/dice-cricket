@@ -5,6 +5,7 @@ import { onlineDb, type OnlineRecord } from './onlineDb';
 import type { MatchEnd, Who } from './protocol';
 import { splitOwnedId } from './rules';
 import { HEX, MAX_NAME, MAX_NICKNAME, OnlineError, PLAYERS_PER_TEAM, asObject, parseId, parseNickname, parseSettings, text } from './validate';
+import { isQuickMode, modeSettings, startersIn, type QuickMode } from './modes';
 
 export const ONLINE_BACKUP_APP = 'dice-cricket-online';
 export const ONLINE_BACKUP_FORMAT = 1;
@@ -59,15 +60,17 @@ function owned(v: unknown, owner: string): string {
   return v;
 }
 
-function matchTeam(v: unknown, owner: string): Team {
+function matchTeam(v: unknown, owner: string, mode?: QuickMode): Team {
   const o = asObject(v, 'A team');
   if (typeof o.color !== 'string' || !HEX.test(o.color)) throw new OnlineError('A team colour is not valid');
-  const players = list(o.players, PLAYERS_PER_TEAM, 'A team').map((p) => {
+  // The short modes play only their starters.
+  const size = mode ? startersIn(mode) : PLAYERS_PER_TEAM;
+  const players = list(o.players, size, 'A team').map((p) => {
     const q = asObject(p, 'A player');
     if (typeof q.bowler !== 'boolean') throw new OnlineError('A player is not valid');
     return { id: owned(q.id, owner), name: text(q.name, MAX_NAME, 'A player name'), bowler: q.bowler };
   });
-  if (players.length !== PLAYERS_PER_TEAM || new Set(players.map((p) => p.id)).size !== PLAYERS_PER_TEAM)
+  if (players.length !== size || new Set(players.map((p) => p.id)).size !== size)
     throw new OnlineError('A team is not valid');
   return {
     id: owned(o.id, owner),
@@ -83,16 +86,16 @@ function matchTeam(v: unknown, owner: string): Team {
  * Plays the match again from its dice, under the real rules, rather than believing the totals in the file. Anything
  * that could not have happened is refused, and what is kept is the replayed match.
  */
-function replay(v: unknown, host: Who, guest: Who, end: MatchEnd): MatchState {
+function replay(v: unknown, host: Who, guest: Who, end: MatchEnd, mode?: QuickMode): MatchState {
   const o = asObject(v, 'A match');
   const teams = list(o.teams, 2, 'A match');
-  const a = matchTeam(teams[0], host.ownerId);
-  const b = matchTeam(teams[1], guest.ownerId);
+  const a = matchTeam(teams[0], host.ownerId, mode);
+  const b = matchTeam(teams[1], guest.ownerId, mode);
   const order = list(o.order, 2, 'A match');
   if (!(order[0] === a.id && order[1] === b.id) && !(order[0] === b.id && order[1] === a.id))
     throw new OnlineError('A batting order is not valid');
   const [first, second] = order as [string, string];
-  const settings = parseSettings(o.settings);
+  const settings = mode ? modeSettings(mode, 0) : parseSettings(o.settings);
   let m: MatchState = {
     id: text(o.id, 64, 'A match id'),
     createdAt: when(o.createdAt),
@@ -142,8 +145,16 @@ function record(v: unknown): OnlineRecord {
   if (e.kind === 'played') end = { kind: 'played' };
   else if (e.kind === 'forfeit' && (e.loser === 'host' || e.loser === 'guest')) end = { kind: 'forfeit', loser: e.loser };
   else throw new OnlineError('A match ending is not valid');
-  const match = replay(o.match, host, guest, end);
-  return { id: match.id, match, host, guest, end, completedAt: when(o.completedAt) };
+  const mode = o.mode === undefined ? undefined : isQuickMode(o.mode) ? o.mode : null;
+  if (mode === null) throw new OnlineError('A game mode is not valid');
+  const match = replay(o.match, host, guest, end, mode);
+  // Tied Super Overs before the deciding one: each must really have been a tie.
+  const earlier = o.earlier === undefined ? [] : list(o.earlier, 50, 'A match').map((x) => replay(x, host, guest, { kind: 'played' }, mode));
+  if (earlier.length && (mode !== 'super' || earlier.some((x) => x.result?.kind !== 'tie'))) throw new OnlineError('A Super Over is not valid');
+  return {
+    id: match.id, match, host, guest, end, completedAt: when(o.completedAt),
+    ...(mode ? { mode } : {}), ...(earlier.length ? { earlier } : {}),
+  };
 }
 
 export interface ReadBackup {

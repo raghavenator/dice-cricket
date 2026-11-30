@@ -44,8 +44,8 @@ async function ask<T>(path: string, tok: string, body: object = {}): Promise<T> 
 
 const listed = async (code: string, tok: string) =>
   (await ask<{ rooms: LobbyRoom[] }>('/lobby', tok)).rooms.find((r) => r.code === code);
-const quick = async (tok: string, nickname: string, current?: string) =>
-  (await ask<{ code: string }>('/quick', tok, { nickname, current })).code;
+const quick = async (tok: string, nickname: string, current?: string, mode: 'five' | 'super' = 'five') =>
+  (await ask<{ code: string }>('/quick', tok, { nickname, mode, current })).code;
 
 async function eventually(what: string, test: () => Promise<unknown>, ms = 10_000) {
   const end = Date.now() + ms;
@@ -351,11 +351,24 @@ const tests: Record<string, () => Promise<void>> = {
     for (const p of players) rooms.set(p.code, (rooms.get(p.code) ?? 0) + 1);
     check([...rooms.values()].sort().join() === '1,2,2', `rooms ${[...rooms.values()].join()}`);
     const [a] = players.filter((p) => p.view!.phase === 'setup');
-    check(a.view!.overs === 5 && a.view!.access === 'quick' && a.view!.clock.deadline !== null, 'five overs with a clock');
+    check(a.view!.overs === 5 && a.view!.mode === 'five' && a.view!.access === 'quick' && a.view!.clock.deadline !== null, '5-a-side with a clock');
     const b = players.find((p) => p !== a && p.code === a.code)!;
     a.send({ t: 'leave' });
     await until('told their opponent left', () => b.fatal === 'This room has closed');
     for (const p of players) if (p.open && !p.fatal) p.send({ t: 'leave' });
+  },
+
+  async 'pairs Super Over players only with each other'() {
+    const [s1, s2, f1] = [token('so1'), token('so2'), token('five1')];
+    const five = new Player(await quick(f1, 'Fiv'), f1, 'Fiv');
+    await until('five waiting', () => five.view || five.fatal);
+    const a = new Player(await quick(s1, 'Sup', undefined, 'super'), s1, 'Sup');
+    await until('in a room', () => a.view || a.fatal);
+    check(a.view?.mode === 'super' && a.view.overs === 1, 'a Super Over room, one over a side');
+    check(a.code !== five.code, 'not sent to the 5-a-side player');
+    const b = new Player(await quick(s2, 'Ova', undefined, 'super'), s2, 'Ova');
+    await until('paired', () => a.view!.phase === 'setup' && b.view?.phase === 'setup' && a.code === b.code, 20_000);
+    for (const p of [a, b, five]) if (p.open && !p.fatal) p.send({ t: 'leave' });
   },
 
   async 'starts a quick match by itself when nobody presses anything'() {

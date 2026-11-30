@@ -72,7 +72,9 @@ export async function saveFinished(ownerId: string, finished: FinishedMatch[]): 
   await onlineDb.transaction('rw', onlineDb.matches, onlineDb.me, async () => {
     await onlineDb.me.put({ ownerId });
     await onlineDb.matches.bulkPut(
-      mine.map(({ match, host, guest, end, completedAt }) => ({ id: match.id, match, host, guest, end, completedAt })),
+      mine.map(({ match, host, guest, end, completedAt, mode, earlier }) => ({
+        id: match.id, match, host, guest, end, completedAt, ...(mode ? { mode } : {}), ...(earlier?.length ? { earlier } : {}),
+      })),
     );
   });
 }

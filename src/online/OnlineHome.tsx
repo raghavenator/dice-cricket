@@ -183,7 +183,23 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
       >
         <span className="title-shine" aria-hidden />
         <MenuDie value={live.length + 1} />
-        <span className="dice-label">Quick Match</span>
+        <span className="dice-label">
+          Quick Match <span className="title-extra">5-a-side · 5 overs</span>
+        </span>
+      </button>
+      <button
+        className="title-item title-featured dice-lit dice-lit-blue"
+        disabled={nameBad}
+        onClick={() => {
+          named();
+          goQuick('super');
+        }}
+      >
+        <span className="title-shine" aria-hidden />
+        <MenuDie value={live.length + 2} />
+        <span className="dice-label">
+          Super Over <span className="title-extra">3 batters, 1 bowler · 1 over</span>
+        </span>
       </button>
       <button
         className="title-item"
@@ -193,11 +209,11 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
           goPrivate();
         }}
       >
-        <MenuDie value={live.length + 2} />
+        <MenuDie value={live.length + 3} />
         <span className="dice-label">Private Match</span>
       </button>
       <button className="title-item" onClick={goStats}>
-        <MenuDie value={live.length + 3} />
+        <MenuDie value={live.length + 4} />
         <span className="dice-label">Online Stats</span>
       </button>
       <a className="title-item on-link on-back" href="./index.html">← Back to Dice Cricket</a>

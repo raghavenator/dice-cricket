@@ -1,22 +1,19 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { PRESET_TEAMS } from '../data/presets';
 import { getGuest, nicknameProblem } from './guest';
-import { LineupEditor } from './LineupEditor';
-import { defaultLineup, lineupProblem, type Lineup } from './lineup';
+import type { Lineup } from './lineup';
+import { defaultModeLineup, modeLine, modeLineupProblem, squadKey, type QuickMode } from './modes';
 import { goHome, goRoom } from './nav';
 import { MenuPage, NameInput, useOnlineName } from './OnlineHome';
 import { preferredQuickTeam, rememberQuickTeam } from './quickTeam';
 import { TeamCrest } from './TeamCrest';
 import { recallLineup, rememberLineup } from './onlineDb';
+import { SquadPicker } from './SquadPicker';
 import { quickMatch } from './useOnlineStore';
-import { DEFAULT_OVERS } from './validate';
 import { MenuDie } from '../components/MenuDie';
 
-/** Quick matches are always this long. */
-const OVERS = DEFAULT_OVERS;
-
-/** Choose a sample team for a quick match, then press Ready to look for an opponent. */
-export function QuickPick({ onNamed }: { onNamed: () => void }) {
+/** Choose a sample team and its starters for a short mode (5-a-side or Super Over), then press Ready to look for an opponent. */
+export function QuickPick({ mode, onNamed }: { mode: QuickMode; onNamed: () => void }) {
   const { name, setName, nameBad, named } = useOnlineName(onNamed);
   const [askName] = useState(() => nicknameProblem(getGuest().nickname) !== null);
   const [at, setAt] = useState(() => Math.max(0, PRESET_TEAMS.findIndex((t) => t.id === preferredQuickTeam().id)));
@@ -28,25 +25,25 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
 
-  // Last time's lineup for this team, if it still fits; otherwise the default.
+  // Last time's starters for this team in this mode, if they still fit; otherwise the default.
   useEffect(() => {
     let here = true;
     setLineup(null);
     setProblem(null);
-    void recallLineup(team.id).then((saved) => {
+    void recallLineup(squadKey(team.id, mode)).then((saved) => {
       if (!here) return;
-      const { bowlingPlan: _, ...noPlan } = saved ?? defaultLineup(team);
-      const fits = lineupProblem(team, noPlan, OVERS) === null ? noPlan : null;
-      setLineup({ teamId: team.id, lineup: fits ?? defaultLineup(team) });
+      const fits = saved && modeLineupProblem(team, saved, mode) === null ? saved : null;
+      setLineup({ teamId: team.id, lineup: fits ?? defaultModeLineup(team, mode) });
     });
     return () => {
       here = false;
     };
-  }, [team]);
+  }, [team, mode]);
 
   const changeLineup = (l: Lineup) => {
     setLineup({ teamId: team.id, lineup: l });
-    saving.current = rememberLineup(team.id, l);
+    setProblem(modeLineupProblem(team, l, mode));
+    saving.current = rememberLineup(squadKey(team.id, mode), l);
   };
 
   const show = (i: number) => {
@@ -69,7 +66,7 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
     try {
       rememberQuickTeam(team.id);
       await saving.current;
-      goRoom(await quickMatch(named()));
+      goRoom(await quickMatch(named(), mode));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -78,7 +75,7 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
 
   return (
     <div className="on-quick" onKeyDown={onKey}>
-      <MenuPage title="Quick Match" note="5 overs · against anyone">
+      <MenuPage title={mode === 'five' ? 'Quick Match' : 'Super Over'} note={`${modeLine(mode)} · against anyone`}>
         {askName && <NameInput value={name} onChange={setName} />}
         <div
           className="on-carousel"
@@ -113,7 +110,7 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
             </button>
           ))}
         </div>
-        {/* Ready comes before the batting order, glowing and shining, so it is the obvious next step; the order is optional. */}
+        {/* Ready comes before the starters, glowing and shining, so it is the obvious next step; changing them is optional. */}
         <button
           className="title-item title-featured on-ready-cta"
           style={{ ['--cta' as string]: team.color }}
@@ -127,15 +124,7 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
         {nameBad && <p className="on-hint">Choose a name to play.</p>}
         {lineup?.teamId === team.id && (
           <div className="on-quick-lineup">
-            <LineupEditor
-              key={team.id}
-              team={team}
-              lineup={lineup.lineup}
-              overs={OVERS}
-              locked={busy}
-              onChange={changeLineup}
-              onProblem={setProblem}
-            />
+            <SquadPicker key={team.id} team={team} mode={mode} lineup={lineup.lineup} locked={busy} onChange={changeLineup} />
             {problem && <p className="on-error" role="alert">{problem}</p>}
           </div>
         )}

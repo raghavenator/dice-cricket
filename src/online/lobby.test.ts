@@ -80,6 +80,13 @@ describe('quick match', () => {
     expect(b.pair('THEM', 100 + RESERVE_MS, null)).toBe('AAA');
   });
 
+  it('pairs only players waiting for the same game mode', () => {
+    const b = book(100, { ...room('AAA', 'ANN', 10), mode: 'super' }, { ...room('BBB', 'BOB', 20), mode: 'five' });
+    expect(b.pair('ME', 100, null, 'five')).toBe('BBB');
+    expect(b.pair('YOU', 100, null, 'super')).toBe('AAA');
+    expect(b.pair('THEM', 100, null, 'super')).toBeNull();
+  });
+
   it('never matches you with yourself, and takes you back to your own room', () => {
     const b = book(100, room('AAA', 'ME', 10));
     expect(b.pair('ME', 100, null)).toBe('AAA');

@@ -1,3 +1,5 @@
+import type { QuickMode } from './modes';
+
 // The address after "#" says which online screen is showing, so links and the browser's Back button work.
 
 let moves = 0;
@@ -9,7 +11,8 @@ function go(hash: string) {
 }
 
 export const goHome = () => go('');
-export const goQuick = () => go('#/quick');
+/** Matchmaking's team page for a mode: Quick Match (5-a-side) or Super Over. */
+export const goQuick = (mode: QuickMode = 'five') => go(mode === 'super' ? '#/super' : '#/quick');
 export const goPrivate = () => go('#/private');
 export const goOpen = () => go('#/open');
 export const goRoom = (code: string) => go(`#/join/${code}`);
@@ -28,7 +31,7 @@ export const inviteLink = (code: string) => `${window.location.origin}${window.l
 
 export type Route =
   | { name: 'home' }
-  | { name: 'quick' }
+  | { name: 'quick'; mode: QuickMode }
   | { name: 'private' }
   | { name: 'open' }
   | { name: 'join'; code: string }
@@ -45,7 +48,8 @@ export function parseRoute(hash: string): Route {
       return s;
     }
   };
-  if (page === 'quick') return { name: 'quick' };
+  if (page === 'quick') return { name: 'quick', mode: 'five' };
+  if (page === 'super') return { name: 'quick', mode: 'super' };
   if (page === 'private') return { name: 'private' };
   if (page === 'open') return { name: 'open' };
   if (page === 'join' && a) return { name: 'join', code: decode(a) };

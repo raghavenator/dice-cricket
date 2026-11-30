@@ -1,4 +1,5 @@
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, normalizeCode, parseToken } from '../../src/online/protocol';
+import { isQuickMode } from '../../src/online/modes';
 import { OnlineError, asObject, parseNickname } from '../../src/online/validate';
 import { ownerIdFor } from './identity';
 import type { Lobby } from './lobby-object';
@@ -83,7 +84,8 @@ export default {
         const who = { ownerId, nickname: parseNickname(o.nickname) };
         if (pathname === '/rooms') return made(await lobby.create(who, o.open === true ? 'open' : 'private', ip));
         const current = typeof o.current === 'string' ? normalizeCode(o.current) : null;
-        return made(await lobby.quick(who, ip, current));
+        if (!isQuickMode(o.mode)) throw new OnlineError('Choose a game mode');
+        return made(await lobby.quick(who, ip, current, o.mode));
       } catch (e) {
         if (e instanceof OnlineError) return reply(400, { error: e.message });
         console.error(e);

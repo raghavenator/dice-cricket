@@ -12,6 +12,7 @@ import {
   type Filters, type HeadToHead, type StatMatch, type Total,
 } from './statMatches';
 import { useRecords } from './useRecords';
+import { modeName } from './modes';
 
 type Tab = 'overview' | 'h2h' | 'bat' | 'bowl' | 'matches';
 
@@ -203,7 +204,7 @@ function MatchesTab({ matches, records, others }: { matches: StatMatch[]; record
     <button key={r.id} className="list-main match-row" onClick={() => goMatch(r.id)}>
       <span className="muted small">
         {new Date(r.completedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · {note}
-        {botId && <BotMark ownerId={botId} />} · {r.match.settings.overs} over{r.match.settings.overs === 1 ? '' : 's'}
+        {botId && <BotMark ownerId={botId} />} · {r.mode ? modeName(r.mode) : `${r.match.settings.overs} over${r.match.settings.overs === 1 ? '' : 's'}`}
         {r.end.kind === 'forfeit' && ' · forfeit'}
       </span>
       <span>{r.match.innings.map((_, i) => `${inningsTitle(r.match, i)} ${scoreText(r.match, i)}`).join('  ·  ')}</span>

@@ -5,10 +5,16 @@ export const BALLS_PER_OVER = 6;
 
 export const inningsPerMatch = (s: MatchSettings) => (s.format === 'test' ? 4 : 2);
 
-/** Limited overs: no bowler may exceed a fifth of the overs (rounded up). Tests: no cap. */
+/** Limited overs: no bowler may exceed a fifth of the overs (rounded up), unless the settings give a cap. Tests: no cap. */
 export function maxOversPerBowler(s: MatchSettings): number | null {
   if (s.format !== 'limited') return null;
-  return Math.max(1, Math.ceil(s.overs / 5));
+  return s.bowlerCap ?? Math.max(1, Math.ceil(s.overs / 5));
+}
+
+/** Wickets that end an innings for this team: every batter but one, or fewer if the settings say so. */
+export function wicketsToEnd(s: MatchSettings, team: Team): number {
+  const all = team.players.length - 1;
+  return s.wickets !== undefined ? Math.min(s.wickets, all) : all;
 }
 
 /** Overs limit for an innings, or null when unlimited. */
@@ -176,7 +182,7 @@ function applyBallMut(m: MatchState, rolls: Rolls) {
 
   if (out.wicket) {
     inn.wickets++;
-    if (inn.wickets >= batting.players.length - 1) {
+    if (inn.wickets >= wicketsToEnd(m.settings, batting)) {
       inn.done = true;
       inn.endReason = 'allOut';
     } else {
@@ -245,7 +251,7 @@ function decideChase(m: MatchState): Result {
   const defending = getTeam(m, A);
   const target = inn.target!;
   if (inn.runs >= target) {
-    const wktsLeft = chasing.players.length - 1 - inn.wickets;
+    const wktsLeft = wicketsToEnd(m.settings, chasing) - inn.wickets;
     let text = `${chasing.name} won by ${plural(wktsLeft, 'wicket')}`;
     const limit = oversLimit(m.settings);
     if (m.settings.format === 'limited' && limit !== null) {

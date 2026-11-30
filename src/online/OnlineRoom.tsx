@@ -7,10 +7,12 @@ import { BotMark } from './BotMark';
 import { LineupEditor } from './LineupEditor';
 import { OnlineMatch } from './OnlineMatch';
 import { getGuest } from './guest';
-import { lineupProblem, type Lineup } from './lineup';
+import type { Lineup } from './lineup';
+import { isQuickMode, modeLine, modeName, squadKey } from './modes';
 import { goHome, goQuick, goRoom, inviteLink } from './nav';
 import { recallLineup, rememberLineup } from './onlineDb';
 import type { ClientMessage, RoomView, SeatView } from './protocol';
+import { problemFor } from './room';
 import { preferredQuickTeam } from './quickTeam';
 import { TeamCrest } from './TeamCrest';
 import { loadTeams, type TeamChoice } from './teams';
@@ -49,7 +51,9 @@ export function OnlineRoom({ code }: { code: string }) {
           <p className="muted">Check the code with your friend. Rooms close after 30 minutes if nobody joins.</p>
         )}
         <div className="btn-row">
-          {view?.access === 'quick' && <button className="btn btn-primary" onClick={goQuick}>Find another match</button>}
+          {view?.access === 'quick' && (
+            <button className="btn btn-primary" onClick={() => goQuick(view.mode === 'super' ? 'super' : 'five')}>Find another match</button>
+          )}
           <button className="btn" onClick={goHome}>Online home</button>
         </div>
       </div>
@@ -95,14 +99,17 @@ export function Presence({ seat }: { seat: SeatView }) {
 
 // ---------- Before the match ----------
 
-/** Sets the team, then last time's batting order and bowlers for it if they still fit these overs. */
-async function chooseTeam(send: (m: ClientMessage) => void, team: TeamChoice['team'], overs: number) {
-  const saved = await recallLineup(team.id);
+/**
+ * Sets the team, then last time's lineup for it if it still fits: in a short mode, the starters picked for that mode;
+ * otherwise the batting order and bowlers, if they fit these overs.
+ */
+async function chooseTeam(send: (m: ClientMessage) => void, team: TeamChoice['team'], room: Pick<RoomView, 'mode' | 'overs'>) {
+  const saved = await recallLineup(isQuickMode(room.mode) ? squadKey(team.id, room.mode) : team.id);
   send({ t: 'setTeam', team });
   if (!saved) return;
   // Bowlers are chosen during the match, so a bowling plan saved before is left out.
   const { bowlingPlan: _, ...noPlan } = saved;
-  if (lineupProblem(team, noPlan, overs) === null) send({ t: 'setLineup', lineup: noPlan });
+  if (problemFor(room, team, noPlan) === null) send({ t: 'setLineup', lineup: noPlan });
 }
 
 /** Two people can each end up waiting in a quick-match room of their own. Asking again brings the later one to the earlier one. */
@@ -111,7 +118,7 @@ function useLookAgain(view: RoomView) {
   useEffect(() => {
     if (!looking) return;
     const look = async () => {
-      const code = await quickMatch(getGuest().nickname, view.code).catch(() => view.code);
+      const code = isQuickMode(view.mode) ? await quickMatch(getGuest().nickname, view.mode, view.code).catch(() => view.code) : view.code;
       const now = useOnline.getState().view;
       if (code === view.code || now?.code !== view.code || now.phase !== 'waiting') return;
       await useOnline.getState().leave();
@@ -119,7 +126,7 @@ function useLookAgain(view: RoomView) {
     };
     const t = window.setInterval(() => void look(), LOOK_AGAIN_MS);
     return () => clearInterval(t);
-  }, [looking, view.code]);
+  }, [looking, view.code, view.mode]);
 }
 
 const SEARCH_ROLL_MS = 850;
@@ -179,8 +186,8 @@ function QuickSearching({ view }: { view: RoomView }) {
     if (view.team || chose.current) return;
     chose.current = true;
     setChoosing(true);
-    void chooseTeam(send, wanted, view.overs).finally(() => setChoosing(false));
-  }, [view.team, view.overs, send, wanted]);
+    void chooseTeam(send, wanted, view).finally(() => setChoosing(false));
+  }, [view.team, view.mode, view.overs, send, wanted]);
 
   // Ready as soon as there is an opponent. Sent again only if the server later clears it.
   useEffect(() => {
@@ -193,13 +200,13 @@ function QuickSearching({ view }: { view: RoomView }) {
     send({ t: 'ready' });
   }, [found, choosing, me.ready, view.team, view.lineup, send]);
 
-  const cancel = () => void useOnline.getState().leave().then(goQuick);
+  const cancel = () => void useOnline.getState().leave().then(() => goQuick(isQuickMode(view.mode) ? view.mode : 'five'));
 
   return (
     <div className="screen on-title">
       <header className="title-head">
         <h1 className="title-logo on-title-logo">{found ? 'Opponent Found' : 'Finding Opponent'}</h1>
-        <p className="title-tagline">5 overs</p>
+        <p className="title-tagline">{view.mode === 'super' ? `${modeName(view.mode)} · ${modeLine(view.mode)}` : isQuickMode(view.mode) ? modeLine(view.mode) : `${view.overs} overs`}</p>
       </header>
       <div className={`on-crest-big ${found ? '' : 'on-searching'}`}>
         <TeamCrest team={team} size={150} />
@@ -296,7 +303,7 @@ function Setup({ view }: { view: RoomView }) {
 
   const pickTeam = async ({ team }: TeamChoice) => {
     if (me.ready || team.id === view.team?.id) return;
-    await chooseTeam(send, team, view.overs);
+    await chooseTeam(send, team, view);
   };
 
   const changeLineup = useCallback(
