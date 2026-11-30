@@ -78,7 +78,7 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
 
   return (
     <div className="on-quick" onKeyDown={onKey}>
-      <MenuPage title="Quick Match" note="5 overs · sample teams · against anyone">
+      <MenuPage title="Quick Match" note="5 overs · against anyone">
         {askName && <NameInput value={name} onChange={setName} />}
         <div
           className="on-carousel"
