@@ -199,7 +199,7 @@ function QuickSearching({ view }: { view: RoomView }) {
     <div className="screen on-title">
       <header className="title-head">
         <h1 className="title-logo on-title-logo">{found ? 'Opponent Found' : 'Finding Opponent'}</h1>
-        <p className="title-tagline">5 overs · sample teams</p>
+        <p className="title-tagline">5 overs</p>
       </header>
       <div className={`on-crest-big ${found ? '' : 'on-searching'}`}>
         <TeamCrest team={team} size={150} />
