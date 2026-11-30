@@ -19,6 +19,24 @@ function moveFocus(e: KeyboardEvent<HTMLElement>) {
 /** Each menu item's place in the slide-in, one after another. */
 const order = (i: number) => ({ ['--i' as string]: i });
 
+/** Pips on each face, as cells 1-9 of a 3x3 grid (row by row). */
+const FACES: Record<number, number[]> = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+
+/** A flat die face at the left of a menu item: the items count one to six down the menu. */
+function MenuDie({ value }: { value: number }) {
+  return (
+    <span className="menu-die" aria-hidden>
+      {FACES[value].map((c) => (
+        <span
+          key={c}
+          className={value === 1 ? 'menu-pip menu-pip-red' : 'menu-pip'}
+          style={{ gridArea: `${Math.ceil(c / 3)} / ${((c - 1) % 3) + 1}` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 const TITLE_ROLL_EVERY_MS = 5000;
 const TITLE_ROLL_MS = 1000;
 /** Rests at an angle like the dice emoji: its top and right side show beside the number facing you. */
@@ -60,6 +78,27 @@ export function Home() {
   const activeSeries = useGame((s) => s.series.filter((x) => x.status === 'active').length);
   const resumable = live && !live.match.result ? live.match : null;
   const inProgress = active + activeSeries;
+  const score = resumable && currentInnings(resumable);
+
+  const items: { key: string; label: string; extra?: string; featured?: boolean; onClick: () => void }[] = [
+    ...(import.meta.env.VITE_ONLINE_URL
+      ? [{ key: 'online', label: 'Online 1v1', extra: 'Play someone now', featured: true, onClick: () => window.location.assign('./online.html') }]
+      : []),
+    ...(resumable && score
+      ? [
+          {
+            key: 'resume',
+            label: 'Resume Match',
+            extra: `${getTeam(resumable, score.battingTeamId).short} ${score.runs}/${score.wickets} (${formatOvers(score.legalBalls)})`,
+            onClick: () => go({ name: 'match' }),
+          },
+        ]
+      : []),
+    { key: 'sim', label: 'Local Sim', extra: inProgress > 0 ? `${inProgress} in progress` : undefined, onClick: () => go({ name: 'localSim' }) },
+    { key: 'teams', label: 'Teams', onClick: () => go({ name: 'teams' }) },
+    { key: 'stats', label: 'Stats & History', onClick: () => go({ name: 'stats' }) },
+    { key: 'backup', label: 'Backup & Restore', onClick: () => go({ name: 'backup' }) },
+  ];
 
   return (
     <div className="screen home">
@@ -69,33 +108,26 @@ export function Home() {
           <h1 className="title-logo">
             D<span className="title-logo-red">i</span>ce Cr<span className="title-logo-red">i</span>cket
           </h1>
-          <p className="title-tagline">One die. 1–4 and 6 score runs, and a 5 means a wicket check.</p>
         </header>
 
-        <nav className="title-menu home-menu" aria-label="Main menu" onKeyDown={moveFocus}>
-          {import.meta.env.VITE_ONLINE_URL && (
-            <button className="title-item title-featured" style={order(0)} onClick={() => window.location.assign('./online.html')}>
-              <span className="title-shine" aria-hidden />
-              Online 1v1
-            </button>
-          )}
-          {resumable && (
-            <button className="title-item" style={order(1)} onClick={() => go({ name: 'match' })}>
-              Resume Match
-              <span className="title-extra">
-                {getTeam(resumable, currentInnings(resumable).battingTeamId).short} {currentInnings(resumable).runs}/
-                {currentInnings(resumable).wickets} ({formatOvers(currentInnings(resumable).legalBalls)})
+        <nav className="title-menu home-menu dice-menu" aria-label="Main menu" onKeyDown={moveFocus}>
+          {items.map((it, i) => (
+            <button
+              key={it.key}
+              className={it.featured ? 'title-item title-featured' : 'title-item'}
+              style={order(i)}
+              onClick={it.onClick}
+            >
+              {it.featured && <span className="title-shine" aria-hidden />}
+              <MenuDie value={(i % 6) + 1} />
+              <span className="dice-label">
+                {it.label}
+                {it.extra && <span className="title-extra">{it.extra}</span>}
               </span>
             </button>
-          )}
-          <button className="title-item" style={order(2)} onClick={() => go({ name: 'localSim' })}>
-            Local Sim
-            {inProgress > 0 && <span className="title-extra">{inProgress} in progress</span>}
-          </button>
-          <button className="title-item" style={order(3)} onClick={() => go({ name: 'teams' })}>Teams</button>
-          <button className="title-item" style={order(4)} onClick={() => go({ name: 'stats' })}>Stats &amp; History</button>
-          <button className="title-item" style={order(5)} onClick={() => go({ name: 'backup' })}>Backup &amp; Restore</button>
+          ))}
         </nav>
+        <p className="title-tagline title-rules">One die. 1–4 and 6 score runs, and a 5 means a wicket check.</p>
       </div>
     </div>
   );

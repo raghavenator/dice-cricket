@@ -208,6 +208,8 @@ h3 { font-size: 1.05rem; }
 /* The I's in the title, in the red of the die's one pip. */
 .title-logo-red { color: var(--chip-w); -webkit-text-fill-color: var(--chip-w); -webkit-text-stroke-color: var(--chip-w); }
 .title-tagline { margin: 0 auto; max-width: 30rem; font-size: 0.9rem; color: rgba(242, 247, 241, 0.7); }
+/* The home screen's one-line rules, under the menu. */
+.title-rules { position: relative; z-index: 1; margin-top: 22px; }
 .title-menu { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .title-item {
   width: min(340px, 100%); padding: 9px 16px; border: 0; border-radius: 4px; cursor: pointer;
@@ -279,6 +281,55 @@ h3 { font-size: 1.05rem; }
   .home-menu .title-item:focus-visible::before, .home-menu .title-item:focus-visible::after { animation: none; }
   .home-menu .title-item:hover, .home-menu .title-item:focus-visible { transform: none; }
   .home-menu .title-featured { box-shadow: 0 0 16px 2px rgba(236, 64, 72, 0.5), 0 6px 14px rgba(0, 0, 0, 0.45); }
+}
+/* ---------- Home menu: dice tiles (Home.tsx). Each item has a die face, one to six down the menu. ---------- */
+.home-menu.dice-menu .title-item {
+  width: min(310px, 100%); padding: 8px 16px 8px 10px; gap: 14px;
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; text-align: left;
+  font-size: 1.1rem; border-radius: 14px; border: 2px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.25);
+}
+.home-menu.dice-menu .title-item:hover, .home-menu.dice-menu .title-item:focus-visible {
+  transform: scale(1.04); border-color: rgba(255, 255, 255, 0.6); background: rgba(0, 0, 0, 0.4);
+}
+.home-menu.dice-menu .title-item:active { transform: scale(0.97); }
+/* The die turns instead of the arrows. */
+.home-menu.dice-menu .title-item::before, .home-menu.dice-menu .title-item::after { display: none; }
+.dice-label { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; line-height: 1.15; min-width: 0; }
+.menu-die {
+  flex: none; width: 32px; height: 32px; padding: 5px; border-radius: 7px;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  background: var(--die); box-shadow: 0 2px 0 var(--die-edge);
+  transition: transform 0.3s ease-out;
+}
+.menu-pip { width: 6px; height: 6px; border-radius: 50%; background: var(--pip); place-self: center; }
+.menu-pip-red { width: 10px; height: 10px; background: var(--chip-w); }
+.dice-menu .title-item:hover .menu-die, .dice-menu .title-item:focus-visible .menu-die { transform: rotate(-90deg) scale(1.08); }
+
+/* Online 1v1: bigger and lit from within, with a blue glow hugging its border (red's complement) inside a red glow. */
+.home-menu.dice-menu .title-featured {
+  width: min(350px, 100%); margin: 4px 0 10px; padding: 12px 18px 12px 12px; font-size: 1.4rem; color: #ffffff;
+  border: 2px solid #ffd0d3;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.7), 0 1px 0 rgba(0, 0, 0, 0.3);
+  background: radial-gradient(ellipse at 50% 35%, #ff7a80 0%, #f0323c 45%, #c41f29 100%);
+  box-shadow: 0 0 0 2px #5ab4ff, 0 0 8px 2px rgba(90, 180, 255, 0.7), 0 0 26px 6px rgba(255, 60, 70, 0.5), 0 5px 0 #6e0d13;
+  animation: menu-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards, border-glow 2.4s ease-in-out infinite;
+  animation-delay: 200ms, 1s;
+}
+/* The blue brightens and softens in turn, so the button looks live. */
+@keyframes border-glow {
+  50% { box-shadow: 0 0 0 2px #8ccbff, 0 0 12px 3px rgba(90, 180, 255, 0.95), 0 0 26px 6px rgba(255, 60, 70, 0.5), 0 5px 0 #6e0d13; }
+}
+.home-menu.dice-menu .title-featured:hover, .home-menu.dice-menu .title-featured:focus-visible {
+  border-color: #ffe3e5;
+  background: radial-gradient(ellipse at 50% 35%, #ff8d92 0%, #f5454e 45%, #d42a34 100%);
+}
+.dice-menu .title-featured .menu-die { width: 42px; height: 42px; padding: 6px; border-radius: 9px; box-shadow: 0 3px 0 var(--die-edge); }
+.dice-menu .title-featured .menu-pip-red { width: 13px; height: 13px; }
+.dice-menu .title-featured .title-extra { color: rgba(255, 255, 255, 0.9); font-size: 0.8rem; }
+@media (prefers-reduced-motion: reduce) {
+  .home-menu.dice-menu .title-featured { animation: none; }
+  .menu-die { transition: none; }
+  .home-menu.dice-menu .title-item:hover, .home-menu.dice-menu .title-item:focus-visible { transform: none; }
 }
 .title-extra {
   font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0; text-transform: none;
