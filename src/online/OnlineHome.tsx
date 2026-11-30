@@ -6,6 +6,7 @@ import { CODE_LENGTH, normalizeCode } from './protocol';
 import { OpenRooms } from './OpenRooms';
 import { createRoom, serverUrl } from './useOnlineStore';
 import { MAX_NICKNAME } from './validate';
+import { MenuDie } from '../components/MenuDie';
 
 function NameField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -77,7 +78,7 @@ export function MenuPage({ title, note, children }: { title: string; note?: Reac
         <h1 className="title-logo on-title-logo">{title}</h1>
         {note && <p className="title-tagline">{note}</p>}
       </header>
-      <nav className="title-menu home-menu" aria-label={title} onKeyDown={moveFocus}>
+      <nav className="title-menu home-menu dice-menu" aria-label={title} onKeyDown={moveFocus}>
         {children}
       </nav>
     </div>
@@ -152,7 +153,10 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
   if (!serverUrl()) {
     return (
       <MenuPage title="Online 1v1" note="Online play is not set up on this site yet.">
-        <button className="title-item" onClick={goStats}>Online Stats</button>
+        <button className="title-item" onClick={goStats}>
+          <MenuDie value={1} />
+          <span className="dice-label">Online Stats</span>
+        </button>
         <a className="title-item on-link on-back" href="./index.html">← Back to Dice Cricket</a>
       </MenuPage>
     );
@@ -160,14 +164,17 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
 
   return (
     <MenuPage title="Online 1v1" note="Captain a team against someone on another computer.">
-      {live.map((c) => (
+      {live.map((c, i) => (
         <button key={c} className="title-item" onClick={() => goRoom(c)}>
-          Rejoin Match <span className="title-extra">Room {c}</span>
+          <MenuDie value={i + 1} />
+          <span className="dice-label">
+            Rejoin Match <span className="title-extra">Room {c}</span>
+          </span>
         </button>
       ))}
       <NameInput value={name} onChange={setName} />
       <button
-        className="title-item title-featured"
+        className="title-item title-featured dice-lit"
         disabled={nameBad}
         onClick={() => {
           named();
@@ -175,7 +182,8 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
         }}
       >
         <span className="title-shine" aria-hidden />
-        Quick Match
+        <MenuDie value={live.length + 1} />
+        <span className="dice-label">Quick Match</span>
       </button>
       <button
         className="title-item"
@@ -185,9 +193,13 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
           goPrivate();
         }}
       >
-        Private Match
+        <MenuDie value={live.length + 2} />
+        <span className="dice-label">Private Match</span>
       </button>
-      <button className="title-item" onClick={goStats}>Online Stats</button>
+      <button className="title-item" onClick={goStats}>
+        <MenuDie value={live.length + 3} />
+        <span className="dice-label">Online Stats</span>
+      </button>
       <a className="title-item on-link on-back" href="./index.html">← Back to Dice Cricket</a>
       <Footer nameBad={nameBad} error={error} />
     </MenuPage>
@@ -210,7 +222,8 @@ export function PrivateMatch({ onNamed }: { onNamed: () => void }) {
     <MenuPage title="Private Match" note="Play a friend with a room code.">
       {askName && <NameInput value={name} onChange={setName} />}
       <button className="title-item" disabled={nameBad} onClick={() => setJoining((j) => !j)} aria-expanded={joining}>
-        Join A Room
+        <MenuDie value={1} />
+        <span className="dice-label">Join A Room</span>
       </button>
       {joining && (
         <form className="on-join-row" onSubmit={join}>
@@ -230,9 +243,13 @@ export function PrivateMatch({ onNamed }: { onNamed: () => void }) {
         </form>
       )}
       <button className="title-item" disabled={nameBad || busy} onClick={() => void create(false)}>
-        {busy ? 'Creating…' : 'Create A Room'}
+        <MenuDie value={2} />
+        <span className="dice-label">{busy ? 'Creating…' : 'Create A Room'}</span>
       </button>
-      <button className="title-item" onClick={goOpen}>Open Rooms</button>
+      <button className="title-item" onClick={goOpen}>
+        <MenuDie value={3} />
+        <span className="dice-label">Open Rooms</span>
+      </button>
       <button className="title-item on-back" onClick={goHome}>← Back</button>
       <Footer nameBad={nameBad} error={error} />
     </MenuPage>
@@ -250,7 +267,8 @@ export function OpenRoomsPage({ onNamed }: { onNamed: () => void }) {
         <OpenRooms disabled={nameBad} onJoin={joinRoom} />
       </div>
       <button className="title-item" disabled={nameBad || busy} onClick={() => void create(true)}>
-        {busy ? 'Creating…' : 'Make An Open Room'}
+        <MenuDie value={1} />
+        <span className="dice-label">{busy ? 'Creating…' : 'Make An Open Room'}</span>
       </button>
       <button className="title-item on-back" onClick={goPrivate}>← Back</button>
       <Footer nameBad={nameBad} error={error} />

@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { MenuDie } from '../components/MenuDie';
 import { useGame } from '../store/useGameStore';
 
 /** Up and Down move between menu items, as on the home screen. */
@@ -30,17 +31,24 @@ export function LocalSim() {
           <p className="title-tagline">Play on this device.</p>
         </header>
 
-        <nav className="title-menu home-menu" aria-label="Local Sim" onKeyDown={moveFocus}>
+        <nav className="title-menu home-menu dice-menu" aria-label="Local Sim" onKeyDown={moveFocus}>
           <button className="title-item" style={order(0)} onClick={() => go({ name: 'exTeams' })}>
-            Exhibition Match
+            <MenuDie value={1} />
+            <span className="dice-label">Exhibition Match</span>
           </button>
           <button className="title-item" style={order(1)} onClick={() => go({ name: 'tournaments' })}>
-            Tournament
-            {active > 0 && <span className="title-extra">{active} in progress</span>}
+            <MenuDie value={2} />
+            <span className="dice-label">
+              Tournament
+              {active > 0 && <span className="title-extra">{active} in progress</span>}
+            </span>
           </button>
           <button className="title-item" style={order(2)} onClick={() => go({ name: 'seriesList' })}>
-            Bilateral Series
-            {activeSeries > 0 && <span className="title-extra">{activeSeries} in progress</span>}
+            <MenuDie value={3} />
+            <span className="dice-label">
+              Bilateral Series
+              {activeSeries > 0 && <span className="title-extra">{activeSeries} in progress</span>}
+            </span>
           </button>
           <button className="title-item title-back" style={order(3)} onClick={() => go({ name: 'home' })}>
             ← Home

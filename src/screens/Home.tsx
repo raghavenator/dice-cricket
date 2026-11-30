@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { Die } from '../components/Die';
+import { MenuDie } from '../components/MenuDie';
 import { getTeam, currentInnings } from '../engine/match';
 import { formatOvers } from '../engine/stats';
 import { useGame } from '../store/useGameStore';
@@ -18,24 +19,6 @@ function moveFocus(e: KeyboardEvent<HTMLElement>) {
 
 /** Each menu item's place in the slide-in, one after another. */
 const order = (i: number) => ({ ['--i' as string]: i });
-
-/** Pips on each face, as cells 1-9 of a 3x3 grid (row by row). */
-const FACES: Record<number, number[]> = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-
-/** A flat die face at the left of a menu item: the items count one to six down the menu. */
-function MenuDie({ value }: { value: number }) {
-  return (
-    <span className="menu-die" aria-hidden>
-      {FACES[value].map((c) => (
-        <span
-          key={c}
-          className={value === 1 ? 'menu-pip menu-pip-red' : 'menu-pip'}
-          style={{ gridArea: `${Math.ceil(c / 3)} / ${((c - 1) % 3) + 1}` }}
-        />
-      ))}
-    </span>
-  );
-}
 
 const TITLE_ROLL_EVERY_MS = 5000;
 const TITLE_ROLL_MS = 1000;
@@ -114,12 +97,12 @@ export function Home() {
           {items.map((it, i) => (
             <button
               key={it.key}
-              className={it.featured ? 'title-item title-featured' : 'title-item'}
+              className={it.featured ? 'title-item title-featured dice-lit' : 'title-item'}
               style={order(i)}
               onClick={it.onClick}
             >
               {it.featured && <span className="title-shine" aria-hidden />}
-              <MenuDie value={(i % 6) + 1} />
+              <MenuDie value={i + 1} />
               <span className="dice-label">
                 {it.label}
                 {it.extra && <span className="title-extra">{it.extra}</span>}

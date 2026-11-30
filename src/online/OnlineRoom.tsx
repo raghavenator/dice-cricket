@@ -214,7 +214,7 @@ function QuickSearching({ view }: { view: RoomView }) {
           <span className="on-search-time" aria-hidden>{elapsed(now - since)}</span>
         </div>
       )}
-      <nav className="title-menu home-menu" aria-label="Quick match">
+      <nav className="title-menu home-menu dice-menu" aria-label="Quick match">
         {!found && <button className="title-item" onClick={cancel}>Cancel</button>}
       </nav>
     </div>

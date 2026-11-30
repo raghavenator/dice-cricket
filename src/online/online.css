@@ -102,6 +102,22 @@
 .home-menu .on-join-row .on-join-go::before, .home-menu .on-join-row .on-join-go::after { display: none; }
 @media (prefers-reduced-motion: reduce) { .on-title .home-menu > *, .on-title .home-menu > .title-featured { animation: none; } }
 a.title-item { box-sizing: border-box; }
+/* Dice-tile menus (styles.css .dice-menu). The lit main choice keeps its blue border glow over the online menu's
+   own featured pulse, and stays lit (only faded) while it waits for a name. */
+.on-title .home-menu > .dice-lit:not(:disabled) {
+  animation: menu-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards, border-glow 2.4s ease-in-out infinite;
+  animation-delay: calc(200ms + var(--i, 0) * 70ms), 1s;
+}
+.home-menu .dice-lit:disabled:hover { background: radial-gradient(ellipse at 50% 35%, #ff7a80 0%, #f0323c 45%, #c41f29 100%); border-color: #ffd0d3; }
+.home-menu.dice-menu .title-item:not(.title-featured):disabled:hover { background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.18); }
+.home-menu.dice-menu .on-back { margin-top: 8px; font-size: 0.95rem; opacity: 0.85; }
+/* Ready, in its team's colour: the tile's shape, with a clear white edge. */
+.home-menu.dice-menu .on-ready-cta { border: 2px solid rgba(255, 255, 255, 0.8); }
+/* The name and room-code boxes line up with the tiles. */
+.home-menu.dice-menu .on-name-input { width: min(310px, 100%); border-radius: 14px; }
+.home-menu.dice-menu .on-join-row { width: min(310px, 100%); }
+.home-menu.dice-menu .on-join-row .on-name-input { width: auto; }
+@media (prefers-reduced-motion: reduce) { .on-title .home-menu > .dice-lit:not(:disabled) { animation: none; } }
 .on-back { font-size: 0.95rem; opacity: 0.8; margin-top: 8px; }
 .on-name-input {
   width: min(340px, 100%); margin: 6px 0 10px; padding: 10px 14px; text-align: center;

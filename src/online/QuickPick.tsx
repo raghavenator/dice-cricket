@@ -10,6 +10,7 @@ import { TeamCrest } from './TeamCrest';
 import { recallLineup, rememberLineup } from './onlineDb';
 import { quickMatch } from './useOnlineStore';
 import { DEFAULT_OVERS } from './validate';
+import { MenuDie } from '../components/MenuDie';
 
 /** Quick matches are always this long. */
 const OVERS = DEFAULT_OVERS;
@@ -120,7 +121,8 @@ export function QuickPick({ onNamed }: { onNamed: () => void }) {
           onClick={() => void ready()}
         >
           <span className="title-shine" aria-hidden />
-          {busy ? 'Searching…' : 'Ready'}
+          <MenuDie value={1} />
+          <span className="dice-label">{busy ? 'Searching…' : 'Ready'}</span>
         </button>
         {nameBad && <p className="on-hint">Choose a name to play.</p>}
         {lineup?.teamId === team.id && (
