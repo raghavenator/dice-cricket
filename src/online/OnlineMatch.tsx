@@ -239,7 +239,9 @@ export function OnlineMatch() {
   const rollLabel = me.auto.roll ? 'Auto roll is on' : busy ? 'Rolling…' : '🎲 Roll';
 
   // Scoreboard (the big FOUR!/SIX!/OUT! label shows on the 3D stage)
-  const scoreboard = <VersusScoreboard m={m} flash={flash} />;
+  // A Super Over is called that on the board, numbered after a tie.
+  const boardName = view.mode === 'super' ? (view.superOver > 1 ? `Super Over ${view.superOver}` : 'Super Over') : undefined;
+  const scoreboard = <VersusScoreboard m={m} name={boardName} flash={flash} />;
 
   const dice = (
     <div className="play-dice" title="1·2·3·4·6 = runs | 5 = wicket check (4+ out, 3 or less dot)">

@@ -18,6 +18,12 @@ describe('versusLine', () => {
     expect(l.progress).toBe(0);
   });
 
+  it('names the match "N-over match" in the first over, or by the name it is given', () => {
+    const m = play(fresh(), r(4));
+    expect(versusLine(m).main).toBe('2-over match · Innings 1');
+    expect(versusLine(m, 'Super Over').main).toBe('Super Over · Innings 1');
+  });
+
   it('projects the first-innings score once an over is done, and fills the bar through the overs', () => {
     const m = play(fresh(), r(4), r(4), r(1), r(1), r(2), r(6));
     const l = versusLine(m);

@@ -163,7 +163,7 @@ export function OnlineHome({ onNamed }: { onNamed: () => void }) {
   }
 
   return (
-    <MenuPage title="Online 1v1" note="Captain a team against someone on another computer.">
+    <MenuPage title="Online 1v1">
       {live.map((c, i) => (
         <button key={c} className="title-item" onClick={() => goRoom(c)}>
           <MenuDie value={i + 1} />

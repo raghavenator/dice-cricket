@@ -30,7 +30,8 @@ export interface VersusLine {
 }
 
 /** Works out the text and bar for the versus scoreboard (pure, so it can be tested). */
-export function versusLine(m: MatchState): VersusLine {
+/** `name` stands in for "N-over match" (the online Super Over passes its own); without it nothing changes. */
+export function versusLine(m: MatchState, name?: string): VersusLine {
   const inn = currentInnings(m);
   const idx = m.innings.length - 1;
   const limit = oversLimit(m.settings);
@@ -58,7 +59,7 @@ export function versusLine(m: MatchState): VersusLine {
     const projected = Math.round((inn.runs / inn.legalBalls) * limit * BALLS_PER_OVER);
     return { info, main: `Projected ${projected}`, chasing: false, target: null, progress: overs };
   }
-  const main = m.settings.format === 'test' ? `Test match · Innings ${idx + 1}` : `${m.settings.overs}-over match · Innings ${idx + 1}`;
+  const main = m.settings.format === 'test' ? `Test match · Innings ${idx + 1}` : `${name ?? `${m.settings.overs}-over match`} · Innings ${idx + 1}`;
   return { info, main, chasing: false, target: null, progress: overs };
 }
 

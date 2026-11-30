@@ -16,6 +16,8 @@ function OverDie({ b, last }: { b: Ball; last: boolean }) {
 
 interface Props {
   m: MatchState;
+  /** What to call the match on the board in place of "N-over match", e.g. "Super Over". */
+  name?: string;
   /** The latest four, six or wicket: glows the board and counts the score on. */
   flash: { id: number; kind: ScoreFlashKind } | null;
 }
@@ -26,12 +28,12 @@ interface Props {
  * through the overs), and a strip of player cards underneath: the batters (striker lit, with a bat), the bowler
  * and this over's balls as little dice.
  */
-export function VersusScoreboard({ m, flash }: Props) {
+export function VersusScoreboard({ m, name, flash }: Props) {
   const inn = currentInnings(m);
   const idx = m.innings.length - 1;
   const bat = getTeam(m, inn.battingTeamId);
   const bowl = getTeam(m, inn.bowlingTeamId);
-  const line = versusLine(m);
+  const line = versusLine(m, name);
   const batters = creaseBatters(m);
   // Keep showing the over just completed until the first ball of the next one.
   const overNo = Math.floor(Math.max(0, inn.legalBalls - 1) / BALLS_PER_OVER);
