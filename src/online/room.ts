@@ -17,7 +17,8 @@ export const STATE_VERSION = 2;
 const SEC = 1000;
 const MIN = 60 * SEC;
 
-export const TOSS_MS = 20 * SEC;
+/** Calling heads or tails, and choosing to bat or bowl. */
+export const TOSS_MS = 5 * SEC;
 /** Picking a bowler or the next batter. */
 export const PICK_MS = 5 * SEC;
 export const ROLL_MS = 2 * SEC;
@@ -32,7 +33,7 @@ export const RESUME_MS = 5 * SEC;
 export const QUICK_SETUP_MS = 60 * SEC;
 export const CLAIM_MS = 90 * SEC;
 /** Someone searching for a quick match this long gets a computer opponent instead. */
-export const BOT_WAIT_MS = 60 * SEC;
+export const BOT_WAIT_MS = 20 * SEC;
 /** How long a computer opponent takes over the toss, so it does not look instant. */
 export const BOT_THINK_MS = 1500;
 /** Names for computer opponents. All are valid nicknames. */
