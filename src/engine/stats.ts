@@ -1,4 +1,4 @@
-import { BALLS_PER_OVER, getTeam } from './match';
+import { BALLS_PER_OVER, battingOrder, getTeam } from './match';
 import type { Ball, MatchState } from './types';
 
 export const formatOvers = (balls: number) =>
@@ -23,10 +23,9 @@ export interface BatRow {
 
 export function battingCard(m: MatchState, innIdx: number): BatRow[] {
   const inn = m.innings[innIdx];
-  const bat = getTeam(m, inn.battingTeamId);
   const fld = getTeam(m, inn.bowlingTeamId);
   const nameOf = (id?: string) => fld.players.find((p) => p.id === id)?.name ?? '?';
-  return bat.players.map((p, i) => {
+  return battingOrder(m, inn).map((p, i) => {
     const faced = inn.balls.filter((b) => b.batterId === p.id);
     const outBall = faced.find((b) => b.wicket);
     const batted = i < inn.nextIn;

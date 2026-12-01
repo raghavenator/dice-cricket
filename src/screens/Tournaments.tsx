@@ -216,8 +216,7 @@ export function TournamentHub({ id }: { id: string }) {
         <div>
           <h2>{t.name}</h2>
           <p className="muted small">
-            {STRUCTURE_LABEL[t.structure]}{leagueLabel(t)} · {formatLabel(t.settings)} ·{' '}
-            {t.settings.bowlerMode === 'manual' ? 'manual bowlers' : 'auto bowlers'}
+            {STRUCTURE_LABEL[t.structure]}{leagueLabel(t)} · {formatLabel(t.settings)}
           </p>
         </div>
         <div className="btn-row">

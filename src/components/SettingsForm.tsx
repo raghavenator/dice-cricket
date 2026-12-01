@@ -63,19 +63,6 @@ export function SettingsForm({ value, onChange }: { value: MatchSettings; onChan
               : 'If the side batting last runs out of overs without being bowled out, the match is drawn.'}
         </p>
       </div>
-
-      <div className="field">
-        <label>Bowler selection</label>
-        <Seg
-          options={[
-            { v: 'auto', label: 'Automatic' },
-            { v: 'manual', label: 'I pick each over' },
-          ]}
-          value={value.bowlerMode}
-          onChange={(bowlerMode) => set({ bowlerMode })}
-        />
-        <p className="hint">No bowler may bowl two overs in a row.</p>
-      </div>
     </div>
   );
 }

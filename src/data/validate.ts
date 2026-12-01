@@ -92,6 +92,7 @@ export const settings: V<MatchSettings> = (v, p) => {
     format: format(o.format, `${p}.format`),
     overs: int(0, 1000)(o.overs, `${p}.overs`),
     bowlerMode: bowlerMode(o.bowlerMode, `${p}.bowlerMode`),
+    ...opt(o, 'batterMode', bowlerMode, p),
   };
 };
 
@@ -126,6 +127,7 @@ const innings: V<Innings> = (v, p) => {
     runs: int(0, 1e6)(o.runs, `${p}.runs`),
     wickets: int(0, 30)(o.wickets, `${p}.wickets`),
     legalBalls: int(0, 1e6)(o.legalBalls, `${p}.legalBalls`),
+    ...opt(o, 'order', arr(id, 1, 30), p),
     striker: idx(o.striker, `${p}.striker`),
     nonStriker: idx(o.nonStriker, `${p}.nonStriker`),
     nextIn: idx(o.nextIn, `${p}.nextIn`),

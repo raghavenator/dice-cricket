@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveRolls, rollDie } from './dice';
 import {
-  applyBall, bowlerOptions, createMatch, currentInnings, maxOversPerBowler, needsBowler, setBowler, simulate,
+  applyBall, battingOrder, bowlerOptions, chooseNextBatter, createMatch, currentInnings, getTeam, maxOversPerBowler, needsBowler,
+  nextBatterChoices, setBowler, simulate,
 } from './match';
 import { aggregate, battingCard, bowlingCard, playerMatches, recentBatting, recentBowling, recentForm } from './stats';
 import { createTournament, nextFixture, pointsTable, recordResult, roundRobin } from './tournament';
@@ -425,5 +426,61 @@ describe('bilateral series', () => {
     }
     expect(s.status).toBe('complete');
     expect(seriesOutcome(s, names).complete).toBe(true);
+  });
+});
+
+describe('choosing the next batter', () => {
+  const out = r(5, 6); // a wicket check that is out
+  const fresh = (format: MatchSettings['format'] = 'limited') =>
+    createMatch('n', A, B, format === 'test' ? { format: 'test', overs: 0, bowlerMode: 'auto' } : limited(5), seeded(7));
+
+  it('offers a choice only straight after a wicket, the one sent in first', () => {
+    let m = fresh();
+    expect(nextBatterChoices(m)).toEqual([]);
+    m = play(m, r(1));
+    expect(nextBatterChoices(m)).toEqual([]);
+    m = play(m, out);
+    const team = getTeam(m, currentInnings(m).battingTeamId).players;
+    expect(nextBatterChoices(m).map((p) => p.id)).toEqual(team.slice(2).map((p) => p.id));
+    m = play(m, r(2));
+    expect(nextBatterChoices(m)).toEqual([]);
+  });
+
+  it('sends in the chosen player, who faces next and shows in the scorecard at that place', () => {
+    let m = play(fresh(), out);
+    const inn0 = currentInnings(m);
+    const team = getTeam(m, inn0.battingTeamId).players;
+    const pick = team[7];
+    m = chooseNextBatter(m, pick.id);
+    expect(battingOrder(m, currentInnings(m))[2].id).toBe(pick.id);
+    m = play(m, r(4));
+    expect(currentInnings(m).balls[1].batterId).toBe(pick.id);
+    const card = battingCard(m, 0);
+    expect(card[2].playerId).toBe(pick.id);
+    expect(card[2].runs).toBe(4);
+    expect(card.filter((c) => c.batted).map((c) => c.playerId)).toEqual([team[0].id, team[1].id, pick.id]);
+    // The team's own list is not changed.
+    expect(getTeam(m, inn0.battingTeamId).players.map((p) => p.id)).toEqual(team.map((p) => p.id));
+  });
+
+  it('refuses a player who is already in, and outside a wicket', () => {
+    let m = play(fresh(), out);
+    const team = getTeam(m, currentInnings(m).battingTeamId).players;
+    expect(() => chooseNextBatter(m, team[1].id)).toThrow();
+    m = play(m, r(1));
+    expect(() => chooseNextBatter(m, team[5].id)).toThrow();
+  });
+
+  it('keeps each innings to its own order in a Test', () => {
+    let m = play(fresh('test'), out);
+    const first = currentInnings(m).battingTeamId;
+    const team = getTeam(m, first).players;
+    m = chooseNextBatter(m, team[9].id);
+    m = simulate(m, seeded(2), 'innings');
+    m = simulate(m, seeded(3), 'innings');
+    expect(currentInnings(m).battingTeamId).toBe(first);
+    expect(currentInnings(m).order).toBeUndefined();
+    expect(battingOrder(m, currentInnings(m)).map((p) => p.id)).toEqual(team.map((p) => p.id));
+    expect(battingOrder(m, m.innings[0])[2].id).toBe(team[9].id);
   });
 });

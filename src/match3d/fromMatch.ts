@@ -1,3 +1,4 @@
+import { battingOrder } from '../engine/match';
 import type { MatchState, Team } from '../engine/types';
 import { teamKits, type Kits } from './kits';
 import { outcomeOf } from './outcome';
@@ -25,9 +26,15 @@ export function waitingFor(m: MatchState): { kits: Kits; numbers: Numbers } {
   const inn = m.innings[m.innings.length - 1];
   const bat = teamById(m, inn.battingTeamId);
   const bowl = teamById(m, inn.bowlingTeamId);
+  // Shirt numbers follow the team list; who is in follows this innings' order.
+  const order = battingOrder(m, inn);
   return {
     kits: teamKits(bat, bowl),
-    numbers: { striker: inn.striker + 1, nonStriker: inn.nonStriker + 1, bowler: shirt(bowl, inn.bowlerId ?? undefined) },
+    numbers: {
+      striker: shirt(bat, order[inn.striker]?.id),
+      nonStriker: shirt(bat, order[inn.nonStriker]?.id),
+      bowler: shirt(bowl, inn.bowlerId ?? undefined),
+    },
   };
 }
 
@@ -47,7 +54,8 @@ export function deliveryFor(before: MatchState, after: MatchState, speed: Speed 
   const bat = teamById(after, inn.battingTeamId);
   const bowl = teamById(after, inn.bowlingTeamId);
   // The non-striker as the ball was bowled (strike may have changed since).
-  const nonStrikerId = was.striker === bat.players.findIndex((p) => p.id === ball.batterId) ? bat.players[was.nonStriker]?.id : bat.players[was.striker]?.id;
+  const order = battingOrder(after, inn);
+  const nonStrikerId = was.striker === order.findIndex((p) => p.id === ball.batterId) ? order[was.nonStriker]?.id : order[was.striker]?.id;
   // Catcher: the real fielder from the scorecard. Chaser: a stand-in from the fielding side (not the bowler).
   let fielder: number | undefined;
   if (outcome.kind === 'caught') fielder = shirt(bowl, ball.fielderId);

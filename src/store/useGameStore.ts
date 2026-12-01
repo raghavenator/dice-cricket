@@ -221,8 +221,12 @@ export const useGame = create<GameState>((set, get) => {
     },
 
     startMatch(homeId, awayId, settings, ctx = {}) {
-      const { teams } = get();
-      const match = createMatch(uid('m'), teamById(teams, homeId), teamById(teams, awayId), settings, Math.random);
+      const { teams, prefs } = get();
+      // Auto batsman and bowler are switched on the match screen; every match starts with the player's last choice.
+      const { bowlerMode, batterMode } = prefs.lastSettings;
+      const match = createMatch(
+        uid('m'), teamById(teams, homeId), teamById(teams, awayId), { ...settings, bowlerMode, ...(batterMode ? { batterMode } : {}) }, Math.random,
+      );
       const live: LiveRecord = {
         key: 'live',
         match,

@@ -30,6 +30,16 @@ export const getTeam = (m: MatchState, id: string): Team => {
 
 export const currentInnings = (m: MatchState): Innings => m.innings[m.innings.length - 1];
 
+/** The batting side in this innings' order: `inn.order` once a batter was sent in out of turn, else the team's list. */
+export function battingOrder(m: MatchState, inn: Innings): Player[] {
+  const players = getTeam(m, inn.battingTeamId).players;
+  const order = inn.order;
+  if (!order) return players;
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const listed = order.map((id) => byId.get(id)).filter((p): p is Player => !!p);
+  return listed.concat(players.filter((p) => !order.includes(p.id)));
+}
+
 export function newInnings(battingTeamId: string, bowlingTeamId: string, target: number | null): Innings {
   return {
     battingTeamId,
@@ -149,6 +159,30 @@ export function setBowler(m0: MatchState, playerId: string): MatchState {
   return m;
 }
 
+/**
+ * Who may walk in next: only straight after a wicket, before the next ball, and anyone not yet in. The one the order
+ * has already sent in comes first.
+ */
+export function nextBatterChoices(m: MatchState): Player[] {
+  if (m.result) return [];
+  const inn = currentInnings(m);
+  const last = inn.balls[inn.balls.length - 1];
+  if (inn.done || !last?.wicket) return [];
+  return battingOrder(m, inn).slice(inn.nextIn - 1);
+}
+
+/** Send in a different batter after a wicket: they take the place of the one the order sent in, for this innings. */
+export function chooseNextBatter(m0: MatchState, playerId: string): MatchState {
+  if (!nextBatterChoices(m0).some((p) => p.id === playerId)) throw new Error('That player cannot bat now');
+  const m = structuredClone(m0);
+  const inn = currentInnings(m);
+  const ids = battingOrder(m, inn).map((p) => p.id);
+  ids.splice(ids.indexOf(playerId), 1);
+  ids.splice(inn.nextIn - 1, 0, playerId);
+  inn.order = ids;
+  return m;
+}
+
 /** Apply one delivery. Pure: returns a new state. */
 export function applyBall(m0: MatchState, rolls: Rolls): MatchState {
   if (m0.result) throw new Error('Match is over');
@@ -168,7 +202,7 @@ function applyBallMut(m: MatchState, rolls: Rolls) {
   inn.balls.push({
     over: Math.floor(inn.legalBalls / BALLS_PER_OVER),
     ball: (inn.legalBalls % BALLS_PER_OVER) + 1,
-    batterId: batting.players[inn.striker].id,
+    batterId: battingOrder(m, inn)[inn.striker].id,
     bowlerId: inn.bowlerId,
     roll1: rolls.roll1,
     ...(rolls.roll2 !== undefined ? { roll2: rolls.roll2 } : {}),

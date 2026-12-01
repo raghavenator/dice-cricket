@@ -3,9 +3,10 @@ import { Die } from '../components/Die';
 import { BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
 import { rollDice } from '../engine/dice';
 import {
-  BALLS_PER_OVER, applyBall, bowlerOptions, currentInnings, getTeam, needsBowler,
+  BALLS_PER_OVER, applyBall, bowlerOptions, chooseNextBatter, currentInnings, getTeam, needsBowler, nextBatterChoices,
   pickAutoBowler, setBowler, simulate, type SimUntil,
 } from '../engine/match';
+import { AutoDie } from '../components/AutoDie';
 import { battingCard, bowlingCard, formatOvers } from '../engine/stats';
 import { MatchCharts } from '../components/Charts';
 import { Commentary } from '../components/Commentary';
@@ -23,11 +24,14 @@ import type { Kits } from '../match3d/kits';
 import type { Speed } from '../match3d/timing';
 
 type FlashKind = 'four' | 'six' | 'wicket';
-import type { Ball, MatchState, Rolls } from '../engine/types';
+import type { Ball, BowlerMode, MatchState, Rolls } from '../engine/types';
 import { AUTO_DELAY_MAX, AUTO_DELAY_MIN, useGame, type RollSpeed } from '../store/useGameStore';
 
 type Phase = 'idle' | 'roll1' | 'roll2';
 type Scope = 'over' | 'innings' | 'match';
+
+/** Where the match is, ball by ball: a batter picked after a wicket is remembered against the ball that fell. */
+const ballKey = (m: MatchState) => `${m.innings.length - 1}:${currentInnings(m).balls.length}`;
 
 function describe(m: MatchState, b: Ball): string {
   const inn = m.innings.find((i) => i.balls.includes(b)) ?? currentInnings(m);
@@ -82,6 +86,10 @@ export function MatchScreen() {
   // Between innings (before the second innings' first ball), say what the first innings made, after the same pause.
   const atBreak = !!m && m.innings.length === 2 && m.innings[1].balls.length === 0 && !m.result && phase === 'idle';
   const [showBreak, setShowBreak] = useState(false);
+  // Auto batsman off: after a wicket the player picks who walks in, and play waits until they have.
+  const [batterPickedAt, setBatterPickedAt] = useState<string | null>(null);
+  const batterPending = (x: MatchState | null) =>
+    !!x && x.settings.batterMode === 'manual' && nextBatterChoices(x).length > 1 && ballKey(x) !== batterPickedAt;
   useEffect(() => {
     if (!atBreak) {
       setShowBreak(false);
@@ -108,7 +116,8 @@ export function MatchScreen() {
 
   const commit = useCallback(
     (rolls: Rolls) => {
-      const cur = mRef.current;
+      // The store's latest (a switch flipped during the clip is kept).
+      const cur = useGame.getState().live?.match ?? mRef.current;
       if (!cur) return;
       const next = applyBall(cur, rolls);
       const prevInn = cur.innings.length - 1;
@@ -141,7 +150,7 @@ export function MatchScreen() {
 
   const roll = useCallback(() => {
     const cur = mRef.current;
-    if (!cur || cur.result || phase !== 'idle' || needsBowler(cur)) return;
+    if (!cur || cur.result || phase !== 'idle' || needsBowler(cur) || batterPending(cur)) return;
     const r = rollDice(Math.random);
     // The 3D clip shows this exact ball: preview it (applyBall is pure; commit applies it for real).
     // Auto-roll: fit the clip to the roll-to-roll period. Manual rolls use the Dice speed setting.
@@ -168,7 +177,7 @@ export function MatchScreen() {
       } : undefined,
       onResult: () => commit(r),
     });
-  }, [phase, prefs.rollSpeed, prefs.autoDelay, auto, reduced, commit, tl.start]);
+  }, [phase, prefs.rollSpeed, prefs.autoDelay, auto, reduced, commit, tl.start, batterPickedAt]);
 
   const skipBall = useCallback(() => {
     setDiceMs({ d1: 0, d2: 0 });
@@ -189,13 +198,13 @@ export function MatchScreen() {
       setAuto(false);
       return;
     }
-    if (needsBowler(m)) return; // waits for a manual pick
+    if (needsBowler(m) || batterPending(m)) return; // waits for a manual pick
     // One ball every autoDelay, roll to roll (the clip is fitted to that period).
     const since = tl.delivery ? performance.now() - tl.delivery.startedAt : Infinity;
     const wait = Math.min(prefs.autoDelay, Math.max(0, prefs.autoDelay - since));
     const t = window.setTimeout(roll, wait);
     return () => clearTimeout(t);
-  }, [auto, m, phase, scope, prefs.autoDelay, roll, tl.delivery]);
+  }, [auto, m, phase, scope, prefs.autoDelay, roll, tl.delivery, batterPickedAt]);
 
   const toggleAuto = useCallback(() => {
     const cur = mRef.current;
@@ -225,6 +234,48 @@ export function MatchScreen() {
 
   // Simulating an innings or the match skips a lot at once, so it asks first (in the game, not a browser pop-up).
   const [askSim, setAskSim] = useState<'innings' | 'match' | null>(null);
+
+  // Auto batsman and Auto bowler, switched on the match screen at any time. Each match keeps its own; a new match
+  // starts with the player's last choice.
+  // Both read the latest match from the store, so quick taps in a row each build on the last.
+  const setMode = (what: 'batterMode' | 'bowlerMode', mode: BowlerMode) => {
+    const cur = useGame.getState().live?.match;
+    if (!cur) return;
+    let next: MatchState = { ...cur, settings: { ...cur.settings, [what]: mode } };
+    // Back on Auto while a bowler is wanted: Auto picks now, so play carries on.
+    if (what === 'bowlerMode' && mode === 'auto' && needsBowler(next)) next = setBowler(next, pickAutoBowler(next));
+    updateLive(next);
+    setPrefs({ lastSettings: { ...useGame.getState().prefs.lastSettings, [what]: mode } });
+  };
+  const pickBatter = (playerId: string) => {
+    const cur = useGame.getState().live?.match;
+    if (!cur) return;
+    if (nextBatterChoices(cur)[0]?.id !== playerId) updateLive(chooseNextBatter(cur, playerId));
+    setBatterPickedAt(ballKey(cur));
+  };
+
+  // While Auto plays on (Over, Innings or Match), a pick it is waiting for does not hold it up for ever: after a wicket
+  // the player has 10s to pick who walks in, and at the end of an over 15s to pick the bowler; then Auto picks.
+  const autoWait: 'batter' | 'bowler' | null =
+    m && auto && phase === 'idle' && !m.result ? (batterPending(m) ? 'batter' : needsBowler(m) ? 'bowler' : null) : null;
+  const autoWaitKey = autoWait && m ? `${autoWait}:${ballKey(m)}` : null;
+  const [autoPickAt, setAutoPickAt] = useState<{ key: string; at: number; ms: number } | null>(null);
+  useEffect(() => {
+    if (!autoWaitKey) return;
+    const ms = autoWait === 'batter' ? 10_000 : 15_000;
+    setAutoPickAt({ key: autoWaitKey, at: Date.now() + ms, ms });
+    const t = window.setTimeout(() => {
+      const cur = useGame.getState().live?.match;
+      if (!cur || cur.result) return;
+      if (autoWait === 'batter') {
+        const next = nextBatterChoices(cur)[0];
+        if (next) pickBatter(next.id);
+      } else if (needsBowler(cur)) updateLive(setBowler(cur, pickAutoBowler(cur)));
+    }, ms);
+    return () => clearTimeout(t);
+    // One timer per wait (keyed by what is waited for and where).
+  }, [autoWaitKey]);
+  const autoPick = autoWaitKey && autoPickAt?.key === autoWaitKey ? autoPickAt : null;
 
   // Keyboard: Space = roll, A = auto
   useEffect(() => {
@@ -404,15 +455,30 @@ export function MatchScreen() {
                 <button className="btn btn-primary" disabled={busy} onClick={() => { setAskSim(null); sim(askSim); }}>Simulate</button>
               </div>
             </PadSheet>
+          ) : batterPending(m) && !busy ? (
+            <BatterPicker m={m} onPick={pickBatter} autoPick={autoPick} />
           ) : pickNeeded && !busy ? (
-            <BowlerPicker m={m} onPick={(id) => updateLive(setBowler(m, id))} />
+            <BowlerPicker m={m} onPick={(id) => updateLive(setBowler(m, id))} autoPick={autoPick} />
           ) : null
         }
         feed={<CommentaryFeed lines={commentary} max={wide ? 3 : 2} empty={`${m.tossText}. Press Roll (or Space) to bowl.`} />}
         actions={
           !m.result && (
             <>
-              <PadMore label="Speed and simulate">{more}</PadMore>
+              {/* Bat, Bowl and ⋯ in one group: an even row of tiles on narrower screens, ⋯ first on wide ones. */}
+              <div className="auto-dice" role="group" aria-label="Auto batsman, bowler and more">
+                <AutoDie
+                  icon="bat" label="Bat" name="Auto batsman" on={m.settings.batterMode !== 'manual'}
+                  help="the next in the batting order walks in after a wicket; off, you pick"
+                  onToggle={() => setMode('batterMode', useGame.getState().live?.match.settings.batterMode === 'manual' ? 'auto' : 'manual')}
+                />
+                <AutoDie
+                  icon="bowl" label="Bowl" name="Auto bowler" on={m.settings.bowlerMode === 'auto'}
+                  help="a bowler is chosen for each over; off, you pick"
+                  onToggle={() => setMode('bowlerMode', useGame.getState().live?.match.settings.bowlerMode === 'auto' ? 'manual' : 'auto')}
+                />
+                <PadMore label="Speed and simulate">{more}</PadMore>
+              </div>
               {ladder}
               {rollButton}
             </>
@@ -453,14 +519,61 @@ export function MatchScreen() {
   );
 }
 
-function BowlerPicker({ m, onPick }: { m: MatchState; onPick: (id: string) => void }) {
+/** After a wicket, with Auto batsman off: who walks in next (the next in the order first, marked). */
+type AutoPick = { at: number; ms: number } | null;
+
+/** "Auto in 8s", counting down to when Auto makes the pick itself. */
+function AutoIn({ at }: { at: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="pad-auto-in">Auto in {Math.max(0, Math.ceil((at - now) / 1000))}s</span>;
+}
+
+/** The bar along a pick panel's top edge, draining until Auto picks (keyed by its deadline). */
+const autoTimer = (a: AutoPick) => (a ? { ms: a.at - Date.now(), key: a.at } : undefined);
+
+function BatterPicker({ m, onPick, autoPick }: { m: MatchState; onPick: (id: string) => void; autoPick: AutoPick }) {
+  const inn = currentInnings(m);
+  const last = inn.balls[inn.balls.length - 1];
+  const team = getTeam(m, inn.battingTeamId);
+  const outName = team.players.find((p) => p.id === last?.batterId)?.name;
+  const choices = nextBatterChoices(m);
+  return (
+    <PadSheet
+      tone="wicket"
+      kicker={`${outName ? `${outName} is out` : 'Wicket'} · ${team.name}`}
+      title="Who bats next?"
+      timer={autoTimer(autoPick)}
+      aside={<>{autoPick && <AutoIn at={autoPick.at} />}<button className="pad-link" onClick={() => onPick(choices[0].id)}>Next in order</button></>}
+    >
+      <PickList
+        label="Batters"
+        rows={choices.map((p, i) => ({
+          id: p.id,
+          no: inn.nextIn + i,
+          name: p.name,
+          bowler: p.bowler,
+          note: i === 0 ? 'next in' : undefined,
+          suggested: i === 0,
+          onPick: () => onPick(p.id),
+        }))}
+      />
+    </PadSheet>
+  );
+}
+
+function BowlerPicker({ m, onPick, autoPick }: { m: MatchState; onPick: (id: string) => void; autoPick: AutoPick }) {
   const rows = bowlingCard(m, m.innings.length - 1);
   const overNo = Math.floor(currentInnings(m).legalBalls / BALLS_PER_OVER) + 1;
   return (
     <PadSheet
       kicker={`Over ${overNo} · ${getTeam(m, currentInnings(m).bowlingTeamId).name}`}
       title="Choose a bowler"
-      aside={<button className="pad-link" onClick={() => onPick(pickAutoBowler(m))}>Pick for me</button>}
+      timer={autoTimer(autoPick)}
+      aside={<>{autoPick && <AutoIn at={autoPick.at} />}<button className="pad-link" onClick={() => onPick(pickAutoBowler(m))}>Pick for me</button></>}
     >
       <PickList
         label="Bowlers"

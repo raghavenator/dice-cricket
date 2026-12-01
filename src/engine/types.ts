@@ -24,6 +24,8 @@ export interface MatchSettings {
   /** Limited: overs per innings. Test: max overs per innings (0 = unlimited). */
   overs: number;
   bowlerMode: BowlerMode;
+  /** Who walks in after a wicket: the next in the order ('auto', the default), or the player picks ('manual'). */
+  batterMode?: BowlerMode;
   /** Most overs one bowler may bowl, in place of the usual fifth of the overs. Only the online short modes set it. */
   bowlerCap?: number;
   /** Wickets that end an innings, in place of every batter but one. Only the online Super Over sets it. */
@@ -57,7 +59,12 @@ export interface Innings {
   runs: number;
   wickets: number;
   legalBalls: number;
-  /** Indices into the batting team's batting order. */
+  /**
+   * This innings' batting order (player ids), once someone other than the next on the team list has been sent in.
+   * Absent means the team's list as it is. Kept per innings, so a Test side can bat in a different order each time.
+   */
+  order?: string[];
+  /** Indices into the batting order (`order`, else the batting team's list). */
   striker: number;
   nonStriker: number;
   nextIn: number;

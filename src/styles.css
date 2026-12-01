@@ -1600,16 +1600,48 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
   .ff-ladder { gap: 7px; }
   .ff-step { width: 150px; height: 38px; font-size: 0.95rem; }
 }
-@media (max-width: 640px) {
-  /* The ladder beside Roll, with ⋯ above Roll, so the dice, ladder and Roll fit across a 375px phone. */
-  .pad-actions:has(.ff-ladder) { grid-template-areas: 'ladder more' 'ladder roll'; grid-auto-flow: row; grid-template-rows: auto auto; }
+/* Where the offline controls sit. Wide screens: ⋯, the Bat and Bowl dice, the ladder, then Roll, in one row.
+   Narrower: an even row of tiles (Bat, Bowl, More) across the top, the ladder and Roll under it, so nothing leaves
+   a gap and all fits beside the dice tray. */
+.pad-actions:has(.ff-ladder) { gap: 14px; }
+.pad-actions:has(.ff-ladder) .auto-dice > .pad-more { order: -1; align-self: flex-end; margin-right: 2px; }
+@media (max-width: 899px) {
+  .pad-actions:has(.ff-ladder) {
+    display: grid; grid-auto-flow: row; grid-template-columns: auto auto; grid-template-rows: auto auto;
+    grid-template-areas: 'dice dice' 'ladder roll'; column-gap: 8px; row-gap: 8px; align-items: end; justify-items: end;
+  }
+  .pad-actions:has(.ff-ladder) > .auto-dice { grid-area: dice; justify-self: stretch; align-items: stretch; gap: 8px; }
   .pad-actions:has(.ff-ladder) > .ff-ladder { grid-area: ladder; }
-  .pad-actions:has(.ff-ladder) > .pad-more { grid-area: more; }
   .pad-actions:has(.ff-ladder) > .pad-roll { grid-area: roll; grid-row: auto; }
+  /* Three equal tiles, More last. */
+  .pad-actions:has(.ff-ladder) .auto-dice > * { flex: 1 1 0; min-width: 0; }
+  .pad-actions:has(.ff-ladder) .auto-die { width: auto; }
+  .pad-actions:has(.ff-ladder) .auto-dice > .pad-more { order: 0; align-self: stretch; margin: 0; display: flex; }
+  /* ⋯ as a tile like the dice beside it: a light face, "More" under it. */
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn {
+    width: 100%; height: auto; padding: 6px 0 5px; flex-direction: column; justify-content: flex-start; gap: 3px;
+    border-radius: 12px; background: rgba(9, 13, 11, 0.62); border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f1f3f2; font-size: 0.78rem; line-height: 1.1;
+  }
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn::after { content: 'More'; font-weight: 700; margin-top: 2px; }
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn > span {
+    width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 1.25rem;
+    background: #eceeed; color: #141814; box-shadow: 0 3px 0 #8f979c; transition: transform 0.12s;
+  }
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn:hover > span { transform: translateY(-1px); }
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn.pad-btn-on > span { background: #fff; box-shadow: 0 0 0 2px #8ccbff, 0 3px 0 #8f979c; }
   .pad-actions:has(.ff-ladder) .pad-menu { right: 0; }
+}
+@media (max-width: 640px) {
+  .pad-actions:has(.ff-ladder) { column-gap: 6px; row-gap: 6px; }
   .ff-ladder { gap: 5px; }
   .ff-step { width: 90px; height: 31px; padding: 0 8px; font-size: 0.78rem; border-radius: 9px; }
   .ff-arrows { font-size: 0.6rem; }
+  .pad-actions:has(.ff-ladder) > .auto-dice { gap: 6px; }
+  .pad-actions:has(.ff-ladder) .auto-die-face { width: 32px; height: 32px; }
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn { padding: 4px 0 3px; gap: 2px; border-radius: 10px; font-size: 0.68rem; }
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn::after { margin-top: 1px; }
+  .pad-actions:has(.ff-ladder) .auto-dice .pad-more-btn > span { width: 32px; height: 32px; border-radius: 8px; font-size: 1rem; box-shadow: 0 2px 0 #8f979c; }
 }
 @media (prefers-reduced-motion: reduce) { .ff-on { animation: none; } }
 
@@ -1631,3 +1663,48 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 }
 .menu-sim button:hover:not(:disabled) { background: #2a3830; }
 .menu-sim button:disabled { opacity: 0.5; cursor: default; }
+
+/* ---- Auto dice (both games): a die each for an Auto switch, lit red with a blue rim when on (like the lit menu
+   tiles), grey when off, with the state written under it. Where they sit is up to each match screen. */
+.auto-dice { display: flex; gap: 10px; align-items: flex-end; }
+.auto-die {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 58px; padding: 6px 0 5px; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.1;
+  background: rgba(9, 13, 11, 0.62); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(3px);
+  color: #f1f3f2; -webkit-tap-highlight-color: transparent;
+}
+.auto-die:focus-visible { outline: 2px solid #8ccbff; outline-offset: 2px; }
+.auto-die-face {
+  width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center;
+  background: #3a3f45; border: 1.5px solid #5b6168; box-shadow: 0 3px 0 #1f2327;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.12s;
+}
+.auto-die-face svg { width: 66%; height: 66%; opacity: 0.45; filter: grayscale(0.6); transition: opacity 0.2s, filter 0.2s; }
+.auto-die-label { font-size: 0.78rem; font-weight: 700; margin-top: 2px; }
+.auto-die-state { font-family: 'Russo One', system-ui, sans-serif; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa3ab; }
+.auto-die-on .auto-die-face {
+  background: radial-gradient(ellipse at 50% 35%, #ff7a80 0%, #f0323c 45%, #c41f29 100%); border-color: #ffd0d3;
+  box-shadow: 0 0 0 2px #5ab4ff, 0 0 8px 2px rgba(90, 180, 255, 0.6), 0 3px 0 #6e0d13;
+}
+.auto-die-on .auto-die-face svg { opacity: 1; filter: none; }
+.auto-die-on .auto-die-state { color: #ffd23a; }
+.auto-die:hover .auto-die-face { transform: translateY(-1px); }
+.auto-die:active .auto-die-face { transform: translateY(2px); box-shadow: 0 1px 0 #1f2327; }
+.auto-die-on:active .auto-die-face { box-shadow: 0 0 0 2px #5ab4ff, 0 1px 0 #6e0d13; }
+@media (min-width: 900px) {
+  .auto-dice { gap: 12px; }
+  .auto-die { width: 66px; }
+  .auto-die-face { width: 52px; height: 52px; border-radius: 12px; }
+  .auto-die-label { font-size: 0.84rem; }
+}
+@media (max-width: 640px) {
+  .auto-dice { gap: 6px; }
+  .auto-die { width: 46px; padding: 4px 0 3px; border-radius: 10px; gap: 2px; }
+  .auto-die-face { width: 34px; height: 34px; border-radius: 8px; box-shadow: 0 2px 0 #1f2327; }
+  .auto-die-on .auto-die-face { box-shadow: 0 0 0 2px #5ab4ff, 0 0 6px 1px rgba(90, 180, 255, 0.55), 0 2px 0 #6e0d13; }
+  .auto-die-label { font-size: 0.68rem; margin-top: 1px; }
+  .auto-die-state { font-size: 0.58rem; }
+}
+@media (prefers-reduced-motion: reduce) { .auto-die-face, .auto-die-face svg { transition: none; } }
+/* On a pick panel while Auto plays on: how long until Auto picks. */
+.pad-auto-in { margin-right: 10px; font-size: 0.8rem; font-weight: 700; color: #e9c46a; font-variant-numeric: tabular-nums; white-space: nowrap; }

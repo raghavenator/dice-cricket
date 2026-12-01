@@ -465,41 +465,9 @@ a.title-item { box-sizing: border-box; }
 }
 .result-sub { margin-top: 4px; font-size: 0.85rem; color: var(--muted); }
 
-/* ---- Auto dice: Auto roll, batsman and bowler, always in view beside Roll ----
-   A die each, lit red with a blue rim when on (like the lit menu tiles), grey when off, the state written under it.
+/* ---- Auto dice on the online match screen: where they sit (their look is shared, in styles.css) ----
    Desktop: ⋯, the dice, then Roll in one row. Phone: the dice in a row above ⋯ and Roll, so all fits on a 375px screen. */
 .pad-actions:has(.auto-dice) { align-items: flex-end; gap: 14px; }
-.auto-dice { display: flex; gap: 10px; align-items: flex-end; }
-.auto-die {
-  all: unset; box-sizing: border-box; cursor: pointer; width: 58px; padding: 6px 0 5px; border-radius: 12px;
-  display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.1;
-  background: rgba(9, 13, 11, 0.62); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(3px);
-  color: #f1f3f2; -webkit-tap-highlight-color: transparent;
-}
-.auto-die:focus-visible { outline: 2px solid #8ccbff; outline-offset: 2px; }
-.auto-die-face {
-  width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center;
-  background: #3a3f45; border: 1.5px solid #5b6168; box-shadow: 0 3px 0 #1f2327;
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.12s;
-}
-.auto-die-face svg { width: 66%; height: 66%; opacity: 0.45; filter: grayscale(0.6); transition: opacity 0.2s, filter 0.2s; }
-.auto-die-label { font-size: 0.78rem; font-weight: 700; margin-top: 2px; }
-.auto-die-state { font-family: 'Russo One', system-ui, sans-serif; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa3ab; }
-.auto-die-on .auto-die-face {
-  background: radial-gradient(ellipse at 50% 35%, #ff7a80 0%, #f0323c 45%, #c41f29 100%); border-color: #ffd0d3;
-  box-shadow: 0 0 0 2px #5ab4ff, 0 0 8px 2px rgba(90, 180, 255, 0.6), 0 3px 0 #6e0d13;
-}
-.auto-die-on .auto-die-face svg { opacity: 1; filter: none; }
-.auto-die-on .auto-die-state { color: #ffd23a; }
-.auto-die:hover .auto-die-face { transform: translateY(-1px); }
-.auto-die:active .auto-die-face { transform: translateY(2px); box-shadow: 0 1px 0 #1f2327; }
-.auto-die-on:active .auto-die-face { box-shadow: 0 0 0 2px #5ab4ff, 0 1px 0 #6e0d13; }
-@media (min-width: 900px) {
-  .auto-dice { gap: 12px; }
-  .auto-die { width: 66px; }
-  .auto-die-face { width: 52px; height: 52px; border-radius: 12px; }
-  .auto-die-label { font-size: 0.84rem; }
-}
 @media (max-width: 640px) {
   .pad-actions:has(.auto-dice) {
     display: grid; grid-auto-flow: row; grid-template-columns: auto auto; grid-template-rows: auto auto;
@@ -510,12 +478,5 @@ a.title-item { box-sizing: border-box; }
   .pad-actions:has(.auto-dice) > .pad-roll { grid-area: roll; grid-row: auto; }
   /* No Roll (bowling): ⋯ sits under the dice at the right. */
   .pad-actions:has(.auto-dice):not(:has(> .pad-roll)) { grid-template-areas: 'dice dice' '. more'; }
-  .auto-dice { gap: 6px; }
-  .auto-die { width: 46px; padding: 4px 0 3px; border-radius: 10px; gap: 2px; }
-  .auto-die-face { width: 34px; height: 34px; border-radius: 8px; box-shadow: 0 2px 0 #1f2327; }
-  .auto-die-on .auto-die-face { box-shadow: 0 0 0 2px #5ab4ff, 0 0 6px 1px rgba(90, 180, 255, 0.55), 0 2px 0 #6e0d13; }
-  .auto-die-label { font-size: 0.68rem; margin-top: 1px; }
-  .auto-die-state { font-size: 0.58rem; }
   .pad-actions:has(.auto-dice) .pad-menu { right: -88px; }
 }
-@media (prefers-reduced-motion: reduce) { .auto-die-face, .auto-die-face svg { transition: none; } }
