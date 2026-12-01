@@ -7,7 +7,7 @@ import { BattingCard, BowlingCard, InningsTabs } from '../components/Scorecard';
 import { BALLS_PER_OVER, bowlerOptions, currentInnings, getTeam, type BowlerOption } from '../engine/match';
 import { battingCard, bowlingCard, formatOvers } from '../engine/stats';
 import type { Ball, MatchState } from '../engine/types';
-import { AutoToggles } from './AutoToggles';
+import { AutoDice } from './AutoDice';
 import type { Auto, MatchEvent } from './events';
 import { goHome } from './nav';
 import { isBot, type RoomView, type SeatView } from './protocol';
@@ -340,30 +340,11 @@ export function OnlineMatch() {
         actions={
           live && (
             <>
-              <PadMore label="Auto settings and leave">
-                <AutoToggles auto={me.auto} show={['roll', 'batter', 'bowler']} />
+              <PadMore label="Leave match">
                 <button className="btn btn-ghost btn-sm play-forfeit" data-close onClick={leave}>Leave match (forfeit)</button>
               </PadMore>
-              {/* Off: gold, glowing and shining to invite a tap (as offline). On: plain, so it does not distract from play. */}
-              <button
-                className={`pad-btn pad-auto ${me.auto.roll ? 'pad-auto-on' : 'play-auto'}`}
-                aria-pressed={me.auto.roll}
-                title={me.auto.roll ? 'Auto roll is on: tap to stop' : 'Rolls for you when you are batting'}
-                onClick={() => send({ t: 'setAuto', what: 'roll', on: !me.auto.roll })}
-              >
-                {me.auto.roll ? (
-                  <>
-                    <span className="pad-live" aria-hidden />
-                    <span className="pad-auto-label">Auto</span>
-                    <span className="pad-auto-pause" aria-hidden><i /><i /></span>
-                  </>
-                ) : (
-                  <>
-                    <span className="play-auto-shine" aria-hidden />
-                    <span className="play-auto-icon" aria-hidden>▶</span> Auto
-                  </>
-                )}
-              </button>
+              {/* Auto roll, batsman and bowler: always in view beside Roll, a tap flips each. */}
+              <AutoDice auto={me.auto} />
               {showRoll && rollButton}
             </>
           )
