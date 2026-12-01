@@ -24,7 +24,7 @@ import type { Speed } from '../match3d/timing';
 
 type FlashKind = 'four' | 'six' | 'wicket';
 import type { Ball, MatchState, Rolls } from '../engine/types';
-import { useGame, type RollSpeed } from '../store/useGameStore';
+import { AUTO_DELAY_MAX, AUTO_DELAY_MIN, useGame, type RollSpeed } from '../store/useGameStore';
 
 type Phase = 'idle' | 'roll1' | 'roll2';
 type Scope = 'over' | 'innings' | 'match';
@@ -211,6 +211,21 @@ export function MatchScreen() {
     });
   }, []);
 
+  // The fast-forward ladder: a tap on Over, Innings or Match plays on to the end of it; a tap on the one running pauses.
+  const autoTo = (s: Scope) => {
+    if (!m) return;
+    if (auto && scope === s) {
+      setAuto(false);
+      return;
+    }
+    anchor.current = { inn: m.innings.length - 1, over: Math.floor(currentInnings(m).legalBalls / BALLS_PER_OVER) };
+    setScope(s);
+    setAuto(true);
+  };
+
+  // Simulating an innings or the match skips a lot at once, so it asks first (in the game, not a browser pop-up).
+  const [askSim, setAskSim] = useState<'innings' | 'match' | null>(null);
+
   // Keyboard: Space = roll, A = auto
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -283,41 +298,67 @@ export function MatchScreen() {
   // Settings and less-used controls, in the ⋯ menu.
   const more = (
     <>
-      <div className="auto-row">
-        <label className="small">
-          Auto until end of{' '}
-          <select value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
-            <option value="over">this over</option>
-            <option value="innings">this innings</option>
-            <option value="match">the match</option>
-          </select>
-        </label>
-      </div>
-      <div className="auto-row small">
-        <label>
-          Every {(prefs.autoDelay / 1000).toFixed(1)}s
+      <label className="menu-row">
+        <span className="menu-key">Auto speed</span>
+        <span className="menu-speed">
           <input
-            type="range" min={300} max={5000} step={100} value={prefs.autoDelay}
+            type="range" min={AUTO_DELAY_MIN} max={AUTO_DELAY_MAX} step={100} value={prefs.autoDelay}
+            aria-label="Seconds between auto rolls"
             onChange={(e) => setPrefs({ autoDelay: Number(e.target.value) })}
           />
-        </label>
-        <label>
-          Dice{' '}
-          <select value={prefs.rollSpeed} onChange={(e) => setPrefs({ rollSpeed: e.target.value as RollSpeed })}>
-            <option value="normal">Normal</option>
-            <option value="fast">Fast</option>
-            <option value="instant">Instant</option>
-          </select>
-        </label>
+          <b>{(prefs.autoDelay / 1000).toFixed(1)}s</b>
+        </span>
+      </label>
+      <div className="menu-row">
+        <span className="menu-key">Dice</span>
+        <span className="menu-seg" role="group" aria-label="Dice speed">
+          {(['normal', 'fast', 'instant'] as RollSpeed[]).map((s) => (
+            <button key={s} className={prefs.rollSpeed === s ? 'on' : ''} aria-pressed={prefs.rollSpeed === s} onClick={() => setPrefs({ rollSpeed: s })}>
+              {s[0].toUpperCase() + s.slice(1)}
+            </button>
+          ))}
+        </span>
       </div>
-      <div className="sim-row">
-        <span className="small muted">Simulate:</span>
-        <button className="btn btn-sm" disabled={busy} onClick={() => sim('over')}>Over</button>
-        <button className="btn btn-sm" disabled={busy} onClick={() => sim('innings')}>Innings</button>
-        <button className="btn btn-sm" disabled={busy} onClick={() => sim('match')}>Match</button>
+      <div className="menu-row">
+        <span className="menu-key">Simulate</span>
+        <span className="menu-sim">
+          <button disabled={busy} data-close onClick={() => sim('over')}>Over</button>
+          <button disabled={busy} data-close onClick={() => setAskSim('innings')}>Innings</button>
+          <button disabled={busy} data-close onClick={() => setAskSim('match')}>Match</button>
+        </span>
       </div>
-      <div className="small muted">1·2·3·4·6 = runs · 5 = wicket check (4+ out, 3 or less dot) · Space = roll · A = auto · tap the field to skip</div>
     </>
+  );
+
+  // Over, Innings, Match: one tap picks how far Auto plays and starts it; the running one shows Pause.
+  const ladder = (
+    <div className="ff-ladder" role="group" aria-label="Auto until end of">
+      {(['over', 'innings', 'match'] as Scope[]).map((s, i) => {
+        const on = auto && scope === s;
+        const name = s[0].toUpperCase() + s.slice(1);
+        return (
+          <button
+            key={s}
+            className={`ff-step ${on ? 'ff-on' : ''}`}
+            aria-pressed={on}
+            title={on ? `Auto is playing to the end of the ${s}: tap to pause (A)` : `Auto to the end of the ${s}`}
+            onClick={() => autoTo(s)}
+          >
+            {on ? (
+              <>
+                <span className="ff-name">Pause</span>
+                <span className="ff-pause" aria-hidden><i /><i /></span>
+              </>
+            ) : (
+              <>
+                <span className="ff-name">{name}</span>
+                <span className="ff-arrows" aria-hidden>{'▶︎'.repeat(i + 1)}</span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
   );
 
   const stageSection = (
@@ -355,6 +396,14 @@ export function MatchScreen() {
             >
               <p className="pad-sheet-note">{live.saved ? 'Saved to stats.' : 'Saving…'} Swipe down for the full scorecard.</p>
             </PadSheet>
+          ) : askSim ? (
+            <PadSheet kicker="Simulate" title={askSim === 'innings' ? 'Simulate to the end of the innings?' : 'Simulate the rest of the match?'}>
+              <p className="pad-sheet-note">Every ball is played at once, with no clips. This can't be undone.</p>
+              <div className="pad-sheet-actions">
+                <button className="btn" onClick={() => setAskSim(null)} autoFocus>Keep playing</button>
+                <button className="btn btn-primary" disabled={busy} onClick={() => { setAskSim(null); sim(askSim); }}>Simulate</button>
+              </div>
+            </PadSheet>
           ) : pickNeeded && !busy ? (
             <BowlerPicker m={m} onPick={(id) => updateLive(setBowler(m, id))} />
           ) : null
@@ -363,22 +412,8 @@ export function MatchScreen() {
         actions={
           !m.result && (
             <>
-              <PadMore label="Auto, speed and simulate">{more}</PadMore>
-              {/* Off: gold, glowing and shining to invite a tap. On: plain, so it does not distract from play. */}
-              <button className={`pad-btn pad-auto ${auto ? 'pad-auto-on' : 'play-auto'}`} onClick={toggleAuto} title={auto ? 'Auto-roll is on: tap to stop (A)' : 'Auto-roll (A)'} aria-pressed={auto}>
-                {auto ? (
-                  <>
-                    <span className="pad-live" aria-hidden />
-                    <span className="pad-auto-label">Auto</span>
-                    <span className="pad-auto-pause" aria-hidden><i /><i /></span>
-                  </>
-                ) : (
-                  <>
-                    <span className="play-auto-shine" aria-hidden />
-                    <span className="play-auto-icon" aria-hidden>▶</span> Auto
-                  </>
-                )}
-              </button>
+              <PadMore label="Speed and simulate">{more}</PadMore>
+              {ladder}
               {rollButton}
             </>
           )

@@ -53,10 +53,19 @@ const DEFAULT_PREFS: Prefs = {
   lastSettings: { format: 'limited', overs: 20, bowlerMode: 'auto' },
 };
 
+/** Auto plays one ball every 1 to 5 seconds (2 until the player changes it, then theirs is kept). */
+export const AUTO_DELAY_MIN = 1000;
+export const AUTO_DELAY_MAX = 5000;
+const clampDelay = (ms: unknown) =>
+  typeof ms === 'number' && Number.isFinite(ms) ? Math.min(AUTO_DELAY_MAX, Math.max(AUTO_DELAY_MIN, ms)) : DEFAULT_PREFS.autoDelay;
+
 function loadPrefs(): Prefs {
   try {
     const raw = localStorage.getItem('dice-cricket-prefs');
-    if (raw) return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+    if (raw) {
+      const p: Prefs = { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+      return { ...p, autoDelay: clampDelay(p.autoDelay) };
+    }
   } catch {
     /* storage unavailable */
   }
@@ -179,6 +188,7 @@ export const useGame = create<GameState>((set, get) => {
 
     setPrefs(p) {
       const prefs = { ...get().prefs, ...p };
+      prefs.autoDelay = clampDelay(prefs.autoDelay);
       set({ prefs });
       try {
         localStorage.setItem('dice-cricket-prefs', JSON.stringify(prefs));
