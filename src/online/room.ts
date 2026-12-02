@@ -120,7 +120,10 @@ export interface Ctx {
 
 const newSeat = ({ ownerId, nickname }: Who): SeatState => ({
   ownerId, nickname, connected: false, awaySince: null, team: null, lineup: null,
-  ready: false, auto: { roll: true, batter: true, bowler: true }, wantsRematch: false, left: false,
+  // Off for people until they turn them on (their browser sends what they chose last time); a computer opponent
+  // plays everything on auto.
+  ready: false, auto: isBot(ownerId) ? { roll: true, batter: true, bowler: true } : { roll: false, batter: false, bowler: false },
+  wantsRematch: false, left: false,
 });
 
 export function createRoom(code: string, host: Who, now: number, access: Access = 'private', mode: Mode = 'standard'): RoomState {

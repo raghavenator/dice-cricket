@@ -1,4 +1,5 @@
 import { AutoDie } from '../components/AutoDie';
+import { saveAutoPref } from './autoPrefs';
 import type { AutoSettings } from './protocol';
 import { useOnline } from './useOnlineStore';
 
@@ -17,7 +18,10 @@ export function AutoDice({ auto }: { auto: AutoSettings }) {
   return (
     <div className="auto-dice" role="group" aria-label="Auto settings">
       {DICE.map(({ what, icon, label, name, help }) => (
-        <AutoDie key={what} icon={icon} label={label} name={name} help={help} on={auto[what]} onToggle={() => send({ t: 'setAuto', what, on: !auto[what] })} />
+        <AutoDie key={what} icon={icon} label={label} name={name} help={help} on={auto[what]} onToggle={() => {
+          saveAutoPref(what, !auto[what]);
+          send({ t: 'setAuto', what, on: !auto[what] });
+        }} />
       ))}
     </div>
   );

@@ -2,6 +2,7 @@ import ReconnectingWebSocket from 'partysocket/ws';
 import { create } from 'zustand';
 import type { MatchState } from '../engine/types';
 import { applyEvent, digest, type MatchEvent } from './events';
+import { loadAutoPrefs } from './autoPrefs';
 import { getGuest } from './guest';
 import { expectResult, resultSettled, saveFinished } from './onlineDb';
 import { PROTOCOL_VERSION, type ClientMessage, type Clock, type LobbyRoom, type RoomView, type ServerMessage } from './protocol';
@@ -103,6 +104,20 @@ export const useOnline = create<OnlineState>((set, get) => {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(m));
   };
 
+  /** The room code whose Auto switches have been set from this browser's saved choice. */
+  let autoSyncedFor: string | null = null;
+
+  /** Once per room, set the Auto switches to what this player chose last time (the server starts them off). */
+  function syncAuto(view: RoomView) {
+    if (autoSyncedFor === view.code) return;
+    const me = view[view.you];
+    if (!me) return;
+    autoSyncedFor = view.code;
+    const want = loadAutoPrefs();
+    for (const what of ['roll', 'batter', 'bowler'] as const)
+      if (me.auto[what] !== want[what]) raw({ t: 'setAuto', what, on: want[what] });
+  }
+
   function applySnapshot(view: RoomView, match: MatchState | null) {
     set({ view, match, shownSeq: view.seq, clock: view.clock });
   }
@@ -149,6 +164,7 @@ export const useOnline = create<OnlineState>((set, get) => {
       return;
     }
     set({ offset: m.view.clock.now - Date.now() });
+    syncAuto(m.view);
     const { queue, view } = get();
     if (m.t === 'room') {
       // Who is here and who is ready can be shown at once; only the match itself waits for the dice.

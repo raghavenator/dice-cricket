@@ -1,3 +1,4 @@
+import { saveAutoPref } from './autoPrefs';
 import type { AutoSettings } from './protocol';
 import { useOnline } from './useOnlineStore';
 
@@ -20,7 +21,10 @@ export function AutoToggles({ auto, show, explain }: {
           className={`btn ${explain ? '' : 'btn-sm'} ${auto[what] ? 'btn-on' : ''}`}
           aria-pressed={auto[what]}
           title={LABEL[what][1]}
-          onClick={() => send({ t: 'setAuto', what, on: !auto[what] })}
+          onClick={() => {
+            saveAutoPref(what, !auto[what]);
+            send({ t: 'setAuto', what, on: !auto[what] });
+          }}
         >
           <span>{LABEL[what][0]}: <b>{auto[what] ? 'On' : 'Off'}</b></span>
           {explain && <span className="muted small">{LABEL[what][1]}</span>}

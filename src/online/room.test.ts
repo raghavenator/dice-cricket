@@ -623,11 +623,11 @@ describe('clocks', () => {
 });
 
 describe('auto settings', () => {
-  it('all start on', () => {
+  it('all start off for people (their browser turns on what they chose before)', () => {
     const s = new Sim();
     s.connect('host');
     s.connect('guest');
-    for (const seat of [s.state.host, s.state.guest!]) expect(seat.auto).toEqual({ roll: true, batter: true, bowler: true });
+    for (const seat of [s.state.host, s.state.guest!]) expect(seat.auto).toEqual({ roll: false, batter: false, bowler: false });
   });
 
   it('can be changed before the match, without losing readiness, and last through it and a rematch', () => {
@@ -1019,6 +1019,7 @@ describe('computer opponent', () => {
     const s = alone(seed);
     s.wait(BOT_WAIT_MS);
     expect(isBot(s.state.guest!.ownerId)).toBe(true);
+    expect(s.state.guest!.auto).toEqual({ roll: true, batter: true, bowler: true });
     return s;
   };
 
