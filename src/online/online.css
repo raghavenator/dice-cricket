@@ -501,3 +501,37 @@ a.title-item { box-sizing: border-box; }
 .on-name-digits::placeholder { color: rgba(242, 247, 241, 0.45); }
 .on-name-dice { width: 2.6em; cursor: pointer; border-left: 1px solid rgba(255, 255, 255, 0.18) !important; font-size: 1.15rem; }
 .on-name-dice:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* The room page before the match: the code on dice, the players as badges, then team beside overs. */
+.on-label { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.on-invite-hero { text-align: center; }
+.on-code-dice { display: flex; justify-content: center; gap: clamp(4px, 1.2vw, 8px); margin: 6px 0 14px; }
+.on-code-die {
+  display: inline-flex; align-items: center; justify-content: center; width: clamp(36px, 10vw, 50px); aspect-ratio: 1;
+  border-radius: 22%; background: #f3f6f2; color: #14301f; font-weight: 800; font-size: clamp(1.1rem, 5vw, 1.6rem);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.on-invite-btns { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.on-invite-open { display: flex; justify-content: center; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-top: 10px; }
+.on-seats { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.on-invite-hero .on-seats { margin-top: 12px; }
+.on-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface-2); font-size: 0.9rem;
+}
+.on-badge-empty { border-style: dashed; color: var(--muted); }
+.on-badge-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
+.on-badge-team { font-size: 0.68rem; font-weight: 800; color: #fff; padding: 1px 5px; border-radius: 4px; }
+.on-setup-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 14px; }
+.on-team-pick { display: flex; flex-direction: column; gap: 8px; }
+.on-team-pick .on-label { margin-bottom: 0; }
+.on-crest-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.on-crest-row .on-crest-pick { display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; font: inherit; }
+.on-crest-row .on-crest-pick:disabled { cursor: default; opacity: 0.3; transform: none; }
+.on-crest-row .on-crest-on:disabled { opacity: 1; }
+.on-crest-name { font-size: 0.7rem; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .on-setup-grid { grid-template-columns: 1fr; }
+  .on-crest-row { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+  .on-crest-row .on-crest-pick { flex: none; scroll-snap-align: start; }
+}

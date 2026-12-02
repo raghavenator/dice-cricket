@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Die } from '../components/Die';
-import { TeamCard } from '../components/SettingsForm';
 import { PRESET_TEAMS } from '../data/presets';
 import { AutoToggles } from './AutoToggles';
 import { BotMark } from './BotMark';
@@ -228,9 +227,9 @@ function QuickSearching({ view }: { view: RoomView }) {
   );
 }
 
-function Invite({ code }: { code: string }) {
+/** Copies text, saying "Copied" on the button for a moment. */
+function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
-  const link = inviteLink(code);
   const copy = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -240,42 +239,54 @@ function Invite({ code }: { code: string }) {
       window.prompt('Copy this:', text);
     }
   };
+  return { copied, copy };
+}
+
+/** The room code, one letter on each die, with the ways to share it. */
+function Invite({ code, children }: { code: string; children?: ReactNode }) {
+  const { copied, copy } = useCopy();
   return (
-    <div className="card on-pad on-invite">
-      <div>
-        <span className="muted small">Room code</span>
-        <div className="on-code">{code}</div>
+    <div className="card on-pad on-invite-hero">
+      <span className="on-label">Room code</span>
+      <div className="on-code-dice" aria-label={`Room code ${code.split('').join(' ')}`}>
+        {code.split('').map((c, i) => (
+          <span key={i} className="on-code-die" aria-hidden>{c}</span>
+        ))}
       </div>
-      <div className="btn-row">
+      <div className="on-invite-btns">
         <button className="btn" onClick={() => void copy(code, 'code')}>{copied === 'code' ? 'Copied ✓' : 'Copy code'}</button>
-        <button className="btn btn-primary" onClick={() => void copy(link, 'link')}>{copied === 'link' ? 'Copied ✓' : 'Copy link'}</button>
+        <button className="btn btn-primary" onClick={() => void copy(inviteLink(code), 'link')}>{copied === 'link' ? 'Copied ✓' : 'Copy link'}</button>
       </div>
+      {children}
     </div>
   );
 }
 
-function SeatCard({ seat, label }: { seat: SeatView | null; label: string }) {
+/** A player in the room, as a small badge: who, which team, and whether they are ready. */
+function SeatBadge({ seat, label }: { seat: SeatView | null; label: string }) {
   if (!seat)
     return (
-      <div className="card on-pad on-seat">
-        <span className="muted small">{label}</span>
-        <b className="muted">Waiting for opponent…</b>
-      </div>
+      <span className="on-badge on-badge-empty">
+        <span className="on-badge-dot" /> Empty seat
+      </span>
     );
   return (
-    <div className="card on-pad on-seat">
-      <span className="muted small">{label}</span>
-      <b><Presence seat={seat} /> {seat.nickname}</b>
-      <span>
-        {seat.team ? (
-          <><span className="on-swatch" style={{ background: seat.team.color }} /> {seat.team.name}</>
-        ) : (
-          <span className="muted">Choosing a team…</span>
-        )}
+    <span className="on-badge">
+      <Presence seat={seat} /> <b>{seat.nickname}</b>
+      {label && <span className="muted small">{label}</span>}
+      {seat.team && <span className="on-badge-team" style={{ background: seat.team.color }}>{seat.team.short}</span>}
+      <span className={seat.ready ? 'on-ready small' : 'muted small'}>
+        {!seat.connected ? 'Away' : seat.ready ? '✓ Ready' : 'Not ready'}
       </span>
-      <span className={seat.ready ? 'on-ready' : 'muted small'}>
-        {!seat.connected ? 'Disconnected' : seat.ready ? '✓ Ready' : 'Not ready'}
-      </span>
+    </span>
+  );
+}
+
+function Seats({ me, opponent, isHost }: { me: SeatView; opponent: SeatView | null; isHost: boolean }) {
+  return (
+    <div className="on-seats">
+      <SeatBadge seat={me} label={isHost ? 'you · host' : 'you'} />
+      <SeatBadge seat={opponent} label={isHost ? '' : 'host'} />
     </div>
   );
 }
@@ -339,31 +350,63 @@ function Setup({ view }: { view: RoomView }) {
         </div>
       </div>
 
-      {!opponent && !quick && <Invite code={view.code} />}
-      {!opponent && isHost && !quick && (
-        <div className="card on-pad on-invite">
-          <span className="muted">
-            {strangers
-              ? 'Anyone can join from the list of open rooms. You both play with a sample team.'
-              : 'Only people with the code or link can join.'}
-          </span>
-          <button className="btn" onClick={() => send({ t: 'setOpen', on: !strangers })}>{strangers ? 'Make it private' : 'Open it to anyone'}</button>
-        </div>
-      )}
-      {!opponent && quick && (
-        <div className="card on-pad">
-          <p className="muted on-flat">5 overs, sample teams. The match starts 60 seconds after someone joins, or as soon as you are both ready.</p>
-        </div>
+      {!opponent && !quick ? (
+        <Invite code={view.code}>
+          {isHost && (
+            <div className="on-invite-open">
+              <span className="muted small">
+                {strangers
+                  ? 'Anyone can join from the list of open rooms. You both play with a sample team.'
+                  : 'Only people with the code or link can join.'}
+              </span>
+              <button className="btn btn-ghost small" onClick={() => send({ t: 'setOpen', on: !strangers })}>
+                {strangers ? 'Make it private' : 'Open it to anyone'}
+              </button>
+            </div>
+          )}
+          <Seats me={me} opponent={opponent} isHost={isHost} />
+        </Invite>
+      ) : (
+        <>
+          {!opponent && quick && (
+            <div className="card on-pad">
+              <p className="muted on-flat">5 overs, sample teams. The match starts 60 seconds after someone joins, or as soon as you are both ready.</p>
+            </div>
+          )}
+          <div className="card on-pad"><Seats me={me} opponent={opponent} isHost={isHost} /></div>
+        </>
       )}
 
-      <div className="on-two">
-        <SeatCard seat={me} label={isHost ? 'You (host)' : 'You'} />
-        <SeatCard seat={opponent} label={isHost ? 'Opponent' : 'Opponent (host)'} />
-      </div>
+      <div className="on-setup-grid">
+        <div className="card on-pad on-team-pick">
+          <span className="on-label">Your team{view.team ? ` · ${view.team.name}` : ''}</span>
+          <div className="on-crest-row" role="radiogroup" aria-label="Your team">
+            {(teams ?? []).map((c) => {
+              const on = c.team.id === view.team?.id;
+              return (
+                <button
+                  key={c.team.id}
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={c.team.name}
+                  title={c.problem ? `${c.problem}. Edit it in Teams to use it online.` : c.team.name}
+                  className={`on-crest-pick ${on ? 'on-crest-on' : ''}`}
+                  disabled={me.ready || c.problem !== null}
+                  onClick={() => void pickTeam(c)}
+                >
+                  <TeamCrest team={c.team} size={44} />
+                  <span className="on-crest-name">{c.team.name.split(' ').slice(-1)[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+          {(teams ?? []).filter((c) => c.problem).map((c) => (
+            <p key={c.team.id} className="muted small on-flat">{c.team.name}: {c.problem}. Edit it in Teams to use it online.</p>
+          ))}
+        </div>
 
-      <div className="form">
-        <div className="field">
-          <label>Overs per side</label>
+        <div className="card on-pad on-overs-pick">
+          <span className="on-label">Overs per side</span>
           {isHost && !quick ? (
             <div className="seg">
               {OVERS.map((n) => (
@@ -390,25 +433,6 @@ function Setup({ view }: { view: RoomView }) {
           )}
         </div>
       </div>
-
-      <h3>Your team</h3>
-      <div className="team-grid">
-        {(teams ?? []).map((c) => (
-          <div key={c.team.id} className="on-team">
-            <TeamCard
-              team={c.team}
-              selected={c.team.id === view.team?.id}
-              disabled={me.ready || c.problem !== null}
-              onClick={() => void pickTeam(c)}
-            />
-            {c.problem && <span className="muted small">{c.problem}. Edit it in Teams to use it online.</span>}
-          </div>
-        ))}
-      </div>
-      <p className="hint">
-        {strangers ? 'Only the sample teams can be used against strangers. ' : <>Make your own in <a href="./index.html">Teams</a> on the main game. </>}
-        Changes below are for this match only.
-      </p>
 
       {view.team && view.lineup && (
         <LineupEditor
