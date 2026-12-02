@@ -121,7 +121,7 @@ export function QuickPick({ mode, onNamed }: { mode: QuickMode; onNamed: () => v
           <MenuDie value={1} />
           <span className="dice-label">{busy ? 'Searching…' : 'Ready'}</span>
         </button>
-        {nameBad && <p className="on-hint">Choose a name to play.</p>}
+        {nameBad && <p className="on-hint">Pick an animal and four numbers to play.</p>}
         {lineup?.teamId === team.id && (
           <div className="on-quick-lineup">
             <SquadPicker key={team.id} team={team} mode={mode} lineup={lineup.lineup} locked={busy} onChange={changeLineup} />

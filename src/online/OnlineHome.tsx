@@ -5,22 +5,51 @@ import { goHome, goOpen, goPrivate, goQuick, goRoom, goStats } from './nav';
 import { CODE_LENGTH, normalizeCode } from './protocol';
 import { OpenRooms } from './OpenRooms';
 import { createRoom, serverUrl } from './useOnlineStore';
-import { MAX_NICKNAME } from './validate';
+import { ANIMALS, ANIMAL_EMOJI, NAME_DIGITS, randomName, splitName } from './names';
 import { MenuDie } from '../components/MenuDie';
 
-function NameField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="field">
-      <span>Your name</span>
+/**
+ * The name picker: an animal from the list and four numbers ("Tiger 0427"), so nobody can choose an inappropriate
+ * name. 🎲 picks one at random. Gives the whole name, or what there is of it so far (not yet valid), to onChange.
+ */
+export function NamePicker({ value, onChange, labelled }: { value: string; onChange: (v: string) => void; labelled?: boolean }) {
+  const parts = splitName(value);
+  const [animal, setAnimal] = useState<string>(parts?.animal ?? '');
+  const [digits, setDigits] = useState(parts?.digits ?? '');
+  const update = (a: string, d: string) => {
+    setAnimal(a);
+    setDigits(d);
+    onChange(`${a} ${d}`.trim());
+  };
+  const roll = () => {
+    const n = splitName(randomName())!;
+    update(n.animal, n.digits);
+  };
+  const picker = (
+    <div className="on-name-pick" role="group" aria-label="Your name">
+      <select className="on-name-animal" aria-label="Animal" value={animal} onChange={(e) => update(e.target.value, digits)}>
+        <option value="" disabled>Pick an animal</option>
+        {ANIMALS.map((a) => <option key={a} value={a}>{ANIMAL_EMOJI[a]} {a}</option>)}
+      </select>
       <input
-        className="text"
-        value={value}
-        maxLength={MAX_NICKNAME}
-        autoComplete="nickname"
-        placeholder="What your opponent sees"
-        onChange={(e) => onChange(e.target.value)}
+        className="on-name-digits"
+        aria-label="Four numbers"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={NAME_DIGITS}
+        placeholder="0000"
+        value={digits}
+        onChange={(e) => update(animal, e.target.value.replace(/\D/g, '').slice(0, NAME_DIGITS))}
       />
-    </label>
+      <button type="button" className="on-name-dice" aria-label="Pick a random name" title="Random name" onClick={roll}>🎲</button>
+    </div>
+  );
+  if (!labelled) return picker;
+  return (
+    <div className="field">
+      <span>Your name</span>
+      {picker}
+    </div>
   );
 }
 
@@ -35,25 +64,15 @@ export function NameForm({ action, onDone }: { action: string; onDone: () => voi
   };
   return (
     <form className="form" onSubmit={submit}>
-      <NameField value={name} onChange={setName} />
+      <NamePicker value={name} onChange={setName} labelled />
       <button className="btn btn-primary" disabled={nicknameProblem(name) !== null}>{action}</button>
     </form>
   );
 }
 
-/** The name box at the top of a menu. */
+/** The name picker at the top of a menu. */
 export function NameInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <input
-      className="on-name-input"
-      aria-label="Your name"
-      value={value}
-      maxLength={MAX_NICKNAME}
-      autoComplete="nickname"
-      placeholder="Choose a name"
-      onChange={(e) => onChange(e.target.value)}
-    />
-  );
+  return <NamePicker value={value} onChange={onChange} />;
 }
 
 /** Up and Down move between menu items, like the main home screen. */
@@ -128,7 +147,7 @@ function useAskName() {
 function Footer({ nameBad, error }: { nameBad: boolean; error: string | null }) {
   return (
     <>
-      {nameBad && <p className="on-hint">Choose a name to play.</p>}
+      {nameBad && <p className="on-hint">Pick an animal and four numbers to play.</p>}
       {error && <p className="on-error" role="alert">{error}</p>}
     </>
   );

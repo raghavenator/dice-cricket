@@ -1,5 +1,6 @@
 import { ALIAS } from './alias';
-import { OnlineError, parseNickname } from './validate';
+import { OnlineError } from './validate';
+import { parsePlayerName } from './names';
 import { parseToken } from './protocol';
 
 export interface Guest {
@@ -44,7 +45,7 @@ export function getGuest(): Guest {
 
 /** Saves the name, or throws OnlineError saying what is wrong with it. */
 export function setNickname(input: string): string {
-  const nickname = parseNickname(input);
+  const nickname = parsePlayerName(input);
   guest = { ...getGuest(), nickname };
   save(guest);
   return nickname;
@@ -52,7 +53,7 @@ export function setNickname(input: string): string {
 
 export function nicknameProblem(input: string): string | null {
   try {
-    parseNickname(input);
+    parsePlayerName(input);
     return null;
   } catch (e) {
     return e instanceof OnlineError ? e.message : 'Nickname is not valid';

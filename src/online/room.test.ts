@@ -167,8 +167,8 @@ describe('messages', () => {
 
   it('accepts good messages and drops unknown keys', () => {
     const token = 'a'.repeat(32);
-    expect(parseClientMessage(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, token, nickname: ' Raj ', x: 1 }))).toEqual({
-      t: 'hello', v: PROTOCOL_VERSION, token, nickname: 'Raj',
+    expect(parseClientMessage(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, token, nickname: ' Tiger 0427 ', x: 1 }))).toEqual({
+      t: 'hello', v: PROTOCOL_VERSION, token, nickname: 'Tiger 0427',
     });
     expect(parseClientMessage('{"t":"roll","rolls":{"roll1":6}}')).toEqual({ t: 'roll' });
     expect(parseClientMessage('{"t":"chooseBowler","playerId":"HHH/p-1"}')).toEqual({ t: 'chooseBowler', playerId: 'HHH/p-1' });

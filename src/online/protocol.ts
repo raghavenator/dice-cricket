@@ -2,10 +2,11 @@ import type { MatchState, Team } from '../engine/types';
 import type { MatchEvent } from './events';
 import { parseLineup, type Lineup } from './lineup';
 import type { Mode, QuickMode } from './modes';
-import { OnlineError, asObject, parseId, parseNickname, parseSettings, parseTeam } from './validate';
+import { OnlineError, asObject, parseId, parseSettings, parseTeam } from './validate';
+import { parsePlayerName } from './names';
 
 /** Raise whenever messages, or the engine rules behind them, change. Old tabs are told to refresh. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 
@@ -220,7 +221,7 @@ export function parseClientMessage(raw: string): ClientMessage {
   switch (o.t) {
     case 'hello':
       if (o.v !== PROTOCOL_VERSION) throw new OnlineError('The game has been updated. Please refresh the page.');
-      return { t: 'hello', v: PROTOCOL_VERSION, token: parseToken(o.token), nickname: parseNickname(o.nickname) };
+      return { t: 'hello', v: PROTOCOL_VERSION, token: parseToken(o.token), nickname: parsePlayerName(o.nickname) };
     case 'sync':
     case 'leave':
     case 'removeGuest':

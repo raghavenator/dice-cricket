@@ -23,7 +23,7 @@ async function until(what: string, test: () => unknown, ms = 15_000) {
   }
 }
 
-async function create(tok: string, nickname = 'Raj', origin: string | null = ORIGIN, open = false) {
+async function create(tok: string, nickname = 'Tiger 1001', origin: string | null = ORIGIN, open = false) {
   const res = await fetch(`${BASE}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) },
@@ -141,10 +141,10 @@ async function toPlay(overs: number) {
   const tokens = [token('host'), token('guest')];
   const { body } = await create(tokens[0]);
   check(body.code, 'room created');
-  const host = new Player(body.code, tokens[0], 'Raj');
+  const host = new Player(body.code, tokens[0], 'Tiger 1001');
   await until('host seated', () => host.view);
   check(host.view!.phase === 'waiting', 'host waits');
-  const guest = new Player(body.code.toLowerCase(), tokens[1], 'Sam');
+  const guest = new Player(body.code.toLowerCase(), tokens[1], 'Lion 1002');
   await until('both seated', () => host.view!.phase === 'setup' && guest.view);
   host.send({ t: 'setSettings', overs });
   await until('overs shared', () => guest.view!.overs === overs);
@@ -188,20 +188,21 @@ async function playOn(players: Player[], stop: () => boolean) {
 
 const tests: Record<string, () => Promise<void>> = {
   async 'refuses other sites, bad requests and unknown rooms'() {
-    check((await create(token('x'), 'Raj', null)).status === 403, 'no origin');
-    check((await create(token('x'), 'Raj', 'https://evil.example')).status === 403, 'other origin');
+    check((await create(token('x'), 'Tiger 1001', null)).status === 403, 'no origin');
+    check((await create(token('x'), 'Tiger 1001', 'https://evil.example')).status === 403, 'other origin');
     check((await create('short')).status === 400, 'bad token');
     check((await create(token('x'), '   ')).status === 400, 'empty nickname');
-    const lost = new Player('ZZZZZZ', token('x'), 'Eve');
+    check((await create(token('x'), 'Raj')).status === 400, 'a name that is not an animal and four numbers');
+    const lost = new Player('ZZZZZZ', token('x'), 'Fox 1003');
     await until('unknown room', () => lost.fatal === 'Room not found');
     await sleep(100);
-    const again = new Player('ZZZZZZ', token('x'), 'Eve');
+    const again = new Player('ZZZZZZ', token('x'), 'Fox 1003');
     await until('still unknown', () => again.fatal === 'Room not found');
   },
 
   async 'plays a whole match, with the same team on both sides'() {
     const { host, guest } = await toPlay(1);
-    check(host.match!.teams[0].name === 'Harbour Hawks (Raj)', 'teams told apart');
+    check(host.match!.teams[0].name === 'Harbour Hawks (Tiger 1001)', 'teams told apart');
     await playOn([host, guest], () => host.view!.phase === 'finished' && guest.view!.phase === 'finished');
     // Every event, in order, and the same for both. A one-over match can be as short as 8 (two bowlers, six balls).
     check(host.events >= 8 && host.events === host.seq && guest.events === guest.seq && host.seq === guest.seq, `both saw every event: ${host.events}/${host.seq} and ${guest.events}/${guest.seq}`);
@@ -216,10 +217,10 @@ const tests: Record<string, () => Promise<void>> = {
 
   async 'keeps strangers out and ignores cheating'() {
     const { host, guest, code } = await toPlay(1);
-    const eve = new Player(code, token('eve'), 'Eve');
+    const eve = new Player(code, token('eve'), 'Fox 1003');
     await until('full', () => eve.fatal === 'This room is full');
     // A public id is not a token.
-    const thief = new Player(code, host.view!.host.ownerId.padEnd(32, 'A'), 'Raj');
+    const thief = new Player(code, host.view!.host.ownerId.padEnd(32, 'A'), 'Tiger 1001');
     await until('thief refused', () => thief.fatal);
     const bat = host.view!.clock.turn!.seat === 'host' ? guest : host;
     bat.send({ t: 'roll' });
@@ -268,7 +269,7 @@ const tests: Record<string, () => Promise<void>> = {
     check(!got.live && got.results.length === 1, 'one result');
     check(JSON.stringify(got.results[0].match) === JSON.stringify(first), 'the same match');
     check(got.results[0].completedAt === host.view!.finishedAt, 'the same time');
-    check(got.results[0].host.nickname === 'Raj' && got.results[0].guest.nickname === 'Sam', 'names');
+    check(got.results[0].host.nickname === 'Tiger 1001' && got.results[0].guest.nickname === 'Lion 1002', 'names');
     const eve = await missed(code, token('eve'));
     check(!eve.live && eve.results.length === 0, 'strangers get nothing');
     // A rematch that ends with the guest gone, after which the host leaves and the room closes.
@@ -292,13 +293,13 @@ const tests: Record<string, () => Promise<void>> = {
 
   async 'lists open rooms, and only while they wait'() {
     const [h, g, e] = [token('host'), token('guest'), token('eve')];
-    const { body } = await create(h, 'Open Raj', ORIGIN, true);
+    const { body } = await create(h, 'Owl 1004', ORIGIN, true);
     const code = body.code!;
     check(!(await listed(code, g)), 'not listed before its maker connects');
-    const host = new Player(code, h, 'Open Raj');
+    const host = new Player(code, h, 'Owl 1004');
     await eventually('listed', () => listed(code, g));
     const entry = (await listed(code, g))!;
-    check(entry.nickname === 'Open Raj' && entry.overs === 5 && Object.keys(entry).length === 4, 'only what is needed');
+    check(entry.nickname === 'Owl 1004' && entry.overs === 5 && Object.keys(entry).length === 4, 'only what is needed');
     check(!(await listed(code, h)), 'not shown to its own maker');
     host.send({ t: 'setSettings', overs: 2 });
     await eventually('overs updated', async () => (await listed(code, g))?.overs === 2);
@@ -310,7 +311,7 @@ const tests: Record<string, () => Promise<void>> = {
     await eventually('off the list when its maker goes', async () => !(await listed(code, g)));
     host.dial();
     await eventually('and back', () => listed(code, g));
-    const guest = new Player(code, g, 'Sam');
+    const guest = new Player(code, g, 'Lion 1002');
     await until('joined', () => guest.view?.phase === 'setup');
     await eventually('off the list once full', async () => !(await listed(code, e)));
     guest.send({ t: 'setTeam', team: { ...PRESET_TEAMS[0], id: 't-mine', name: 'Mine' } });
@@ -319,8 +320,8 @@ const tests: Record<string, () => Promise<void>> = {
     await eventually('listed again after removing', () => listed(code, e));
     host.send({ t: 'leave' });
     await eventually('gone', async () => !(await listed(code, e)));
-    const secret = await create(token('private'), 'Quiet');
-    const p = new Player(secret.body.code!, token('x'), 'X');
+    const secret = await create(token('private'), 'Bear 1005');
+    const p = new Player(secret.body.code!, token('x'), 'Lynx 1006');
     await sleep(800);
     check(!(await listed(secret.body.code!, e)), 'private rooms are never listed');
     p.ws.close();
@@ -328,8 +329,8 @@ const tests: Record<string, () => Promise<void>> = {
 
   async 'pairs strangers, even when they all ask at once'() {
     const toks = Array.from({ length: 5 }, (_, i) => token(`quick${i}`));
-    const codes = await Promise.all(toks.map((t, i) => quick(t, `Q${i}`)));
-    const players = codes.map((c, i) => new Player(c, toks[i], `Q${i}`));
+    const codes = await Promise.all(toks.map((t, i) => quick(t, `Panda ${String(2000 + i)}`)));
+    const players = codes.map((c, i) => new Player(c, toks[i], `Panda ${String(2000 + i)}`));
     // As browsers do, anyone left waiting keeps asking.
     await eventually('two pairs and one waiting', async () => {
       for (const p of players) {
@@ -360,13 +361,13 @@ const tests: Record<string, () => Promise<void>> = {
 
   async 'pairs Super Over players only with each other'() {
     const [s1, s2, f1] = [token('so1'), token('so2'), token('five1')];
-    const five = new Player(await quick(f1, 'Fiv'), f1, 'Fiv');
+    const five = new Player(await quick(f1, 'Wolf 1007'), f1, 'Wolf 1007');
     await until('five waiting', () => five.view || five.fatal);
-    const a = new Player(await quick(s1, 'Sup', undefined, 'super'), s1, 'Sup');
+    const a = new Player(await quick(s1, 'Hawk 1008', undefined, 'super'), s1, 'Hawk 1008');
     await until('in a room', () => a.view || a.fatal);
     check(a.view?.mode === 'super' && a.view.overs === 1, 'a Super Over room, one over a side');
     check(a.code !== five.code, 'not sent to the 5-a-side player');
-    const b = new Player(await quick(s2, 'Ova', undefined, 'super'), s2, 'Ova');
+    const b = new Player(await quick(s2, 'Otter 1009', undefined, 'super'), s2, 'Otter 1009');
     await until('paired', () => a.view!.phase === 'setup' && b.view?.phase === 'setup' && a.code === b.code, 20_000);
     for (const p of [a, b, five]) if (p.open && !p.fatal) p.send({ t: 'leave' });
   },
@@ -374,10 +375,10 @@ const tests: Record<string, () => Promise<void>> = {
   async 'starts a quick match by itself when nobody presses anything'() {
     const [x, y] = [token('x'), token('y')];
     // Earlier tests may have left someone waiting, so ask until these two are together.
-    const px = new Player(await quick(x, 'Xan'), x, 'Xan');
+    const px = new Player(await quick(x, 'Zebra 1010'), x, 'Zebra 1010');
     await until('in a room', () => px.view || px.fatal);
     check(px.view, `sent to a room that refused: ${px.fatal}`);
-    const py = new Player(await quick(y, 'Yas'), y, 'Yas');
+    const py = new Player(await quick(y, 'Bison 1011'), y, 'Bison 1011');
     await until('paired', () => px.view!.phase === 'setup' && py.view?.phase === 'setup' && px.code === py.code, 20_000);
     await until('toss after a minute', () => px.view!.phase === 'toss', 70_000);
     try {

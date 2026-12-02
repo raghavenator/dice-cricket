@@ -40,10 +40,10 @@ export const CLAIM_MS = 90 * SEC;
 export const BOT_WAIT_MS = 20 * SEC;
 /** How long a computer opponent takes over the toss, so it does not look instant. */
 export const BOT_THINK_MS = 1500;
-/** Names for computer opponents. All are valid nicknames. */
+/** Names for computer opponents: animal names like everyone's (names.ts), so they look like any other player. */
 export const BOT_NAMES = [
-  'Ravi', 'Sam K', 'Jono', 'Imran', 'Kiwi Pete', 'Ash', 'Tom B', 'Raza', 'Benji', 'Matty', 'Shaz', 'Fitzy',
-  'Sunny', 'Dev', 'Ollie', 'Kofi', 'Haris', 'Nathan', 'Zane', 'Vik',
+  'Tiger 1187', 'Falcon 2024', 'Panda 0731', 'Wolf 4410', 'Koala 9052', 'Shark 3306', 'Otter 5128', 'Cheetah 7781', 'Owl 0459', 'Rhino 6623',
+  'Eagle 8812', 'Fox 1990', 'Penguin 3471', 'Jaguar 2268', 'Bison 5503', 'Lynx 7140', 'Dolphin 0918', 'Gorilla 6385', 'Hawk 4027', 'Turtle 8156',
 ];
 /** After a tied Super Over, a moment to take it in before the next one starts. */
 export const SUPER_AGAIN_MS = 3 * SEC;

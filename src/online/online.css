@@ -480,3 +480,21 @@ a.title-item { box-sizing: border-box; }
   .pad-actions:has(.auto-dice):not(:has(> .pad-roll)) { grid-template-areas: 'dice dice' '. more'; }
   .pad-actions:has(.auto-dice) .pad-menu { right: -88px; }
 }
+
+/* The name picker: an animal and four numbers, in one box like the old name box, with a dice for a random name. */
+.on-name-pick {
+  display: flex; align-items: stretch; gap: 0; width: min(310px, 100%); margin: 6px 0 10px; border-radius: 14px; overflow: hidden;
+  background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.25); border-bottom: 2px solid rgba(255, 255, 255, 0.7);
+}
+.on-name-pick:focus-within { border-color: var(--accent); background: rgba(0, 0, 0, 0.4); }
+.on-name-pick select, .on-name-pick input, .on-name-pick button {
+  font-family: 'Russo One', system-ui, sans-serif; font-size: 1.05rem; color: #fff; background: transparent; border: 0; padding: 10px 8px;
+}
+.on-name-pick select:focus, .on-name-pick input:focus, .on-name-pick button:focus { outline: none; }
+.on-name-pick select:focus-visible, .on-name-pick input:focus-visible, .on-name-pick button:focus-visible { background: rgba(255, 255, 255, 0.1); }
+.on-name-animal { flex: 1; min-width: 0; cursor: pointer; padding-left: 14px; }
+.on-name-animal option { color: #111; background: #fff; }
+.on-name-digits { width: 4.6em; text-align: center; letter-spacing: 0.12em; border-left: 1px solid rgba(255, 255, 255, 0.18) !important; }
+.on-name-digits::placeholder { color: rgba(242, 247, 241, 0.45); }
+.on-name-dice { width: 2.6em; cursor: pointer; border-left: 1px solid rgba(255, 255, 255, 0.18) !important; font-size: 1.15rem; }
+.on-name-dice:hover { background: rgba(255, 255, 255, 0.1); }

@@ -1,6 +1,7 @@
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, normalizeCode, parseToken } from '../../src/online/protocol';
 import { isQuickMode } from '../../src/online/modes';
-import { OnlineError, asObject, parseNickname } from '../../src/online/validate';
+import { OnlineError, asObject } from '../../src/online/validate';
+import { parsePlayerName } from '../../src/online/names';
 import { ownerIdFor } from './identity';
 import type { Lobby } from './lobby-object';
 import type { Room } from './room-object';
@@ -81,7 +82,7 @@ export default {
           if (!code) return reply(404, { error: 'Room not found' });
           return reply(200, await env.ROOMS.get(env.ROOMS.idFromName(code)).missed(ownerId));
         }
-        const who = { ownerId, nickname: parseNickname(o.nickname) };
+        const who = { ownerId, nickname: parsePlayerName(o.nickname) };
         if (pathname === '/rooms') return made(await lobby.create(who, o.open === true ? 'open' : 'private', ip));
         const current = typeof o.current === 'string' ? normalizeCode(o.current) : null;
         if (!isQuickMode(o.mode)) throw new OnlineError('Choose a game mode');
