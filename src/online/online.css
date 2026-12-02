@@ -493,7 +493,10 @@ a.title-item { box-sizing: border-box; }
 .on-name-pick select:focus, .on-name-pick input:focus, .on-name-pick button:focus { outline: none; }
 .on-name-pick select:focus-visible, .on-name-pick input:focus-visible, .on-name-pick button:focus-visible { background: rgba(255, 255, 255, 0.1); }
 .on-name-animal { flex: 1; min-width: 0; cursor: pointer; padding-left: 14px; }
-.on-name-animal option { color: #111; background: #fff; }
+/* The open list in the page's own green (the middle of --backdrop), with light text and a dark scrollbar. */
+.on-name-animal { color-scheme: dark; }
+.on-name-animal option { color: #f2f7f1; background: #17502d; }
+.on-name-animal option:checked { background: #2a7a45; color: #fff; }
 .on-name-digits { width: 4.6em; text-align: center; letter-spacing: 0.12em; border-left: 1px solid rgba(255, 255, 255, 0.18) !important; }
 .on-name-digits::placeholder { color: rgba(242, 247, 241, 0.45); }
 .on-name-dice { width: 2.6em; cursor: pointer; border-left: 1px solid rgba(255, 255, 255, 0.18) !important; font-size: 1.15rem; }

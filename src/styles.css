@@ -542,6 +542,12 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 .squad li { display: flex; align-items: center; gap: 6px; }
 .squad .pos { width: 24px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .squad input.text { flex: 1; max-width: none; }
+/* A player's name: shown, not typed (the dice beside it picks another). Sized like the old name box. */
+.squad .squad-name, .team-name-row .squad-name, .team-short {
+  flex: 1; min-width: 0; padding: 6px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.squad .squad-reroll { padding: 4px 8px; }
 .bowl-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; opacity: 0.45; }
 .bowl-toggle.on { opacity: 1; border-color: var(--accent); background: var(--qualify); }
 .bowl-toggle input { margin: 0; }
@@ -1708,3 +1714,6 @@ table.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular
 @media (prefers-reduced-motion: reduce) { .auto-die-face, .auto-die-face svg { transition: none; } }
 /* On a pick panel while Auto plays on: how long until Auto picks. */
 .pad-auto-in { margin-right: 10px; font-size: 0.8rem; font-weight: 700; color: #e9c46a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The team's name and short code: shown, not typed, with a dice for another pair. */
+.team-name-row { display: flex; align-items: center; gap: 6px; }
+.team-short { display: block; text-align: center; letter-spacing: 0.06em; flex: none; }

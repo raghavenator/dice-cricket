@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
 import { TeamCard } from '../components/SettingsForm';
 import { uid } from '../data/db';
+import { randomPlayerName, randomSquadNames, randomTeamName } from '../data/playerNames';
 import type { Team } from '../engine/types';
 import { useGame } from '../store/useGameStore';
 
 const COLORS = ['#1f6feb', '#8250df', '#d1242f', '#1a7f37', '#bf8700', '#57606a', '#0e8a83', '#c2185b', '#e36209', '#3b5bdb'];
 
-function blankTeam(n: number): Team {
+function blankTeam(n: number, others: Team[]): Team {
   const id = uid('t-');
+  // Names come from the sample squads' pool: they can't be typed (see data/playerNames.ts).
+  const names = randomSquadNames();
   return {
     id,
-    name: `New Team ${n}`,
-    short: `NT${n}`.slice(0, 4),
+    ...randomTeamName(others),
     color: COLORS[n % COLORS.length],
-    players: Array.from({ length: 11 }, (_, i) => ({ id: `${id}-${i + 1}`, name: `Player ${i + 1}`, bowler: i >= 6 })),
+    players: names.map((name, i) => ({ id: `${id}-${i + 1}`, name, bowler: i >= 6 })),
   };
 }
 
@@ -62,7 +64,7 @@ export function TeamsScreen() {
           <button
             className="btn"
             onClick={async () => {
-              const t = blankTeam(teams.length + 1);
+              const t = blankTeam(teams.length + 1, teams);
               await saveTeam(t);
               setSelId(t.id);
             }}
@@ -88,14 +90,25 @@ export function TeamsScreen() {
         {draft && (
           <div className="card team-editor">
             <div className="editor-top">
-              <label className="field">
+              {/* The name and short code can't be typed (nothing inappropriate); the dice picks another pair. */}
+              <div className="field">
                 <span>Name</span>
-                <input className="text" value={draft.name} onChange={(e) => edit((t) => { t.name = e.target.value; })} />
-              </label>
-              <label className="field short">
+                <div className="team-name-row">
+                  <span className="squad-name">{draft.name}</span>
+                  <button
+                    className="btn btn-sm btn-ghost squad-reroll"
+                    aria-label="A different team name"
+                    title="A different team name"
+                    onClick={() => edit((t) => Object.assign(t, randomTeamName(teams.filter((x) => x.id !== t.id))))}
+                  >
+                    🎲
+                  </button>
+                </div>
+              </div>
+              <div className="field short">
                 <span>Short</span>
-                <input className="text" maxLength={4} value={draft.short} onChange={(e) => edit((t) => { t.short = e.target.value.toUpperCase(); })} />
-              </label>
+                <span className="squad-name team-short">{draft.short}</span>
+              </div>
               <label className="field short">
                 <span>Colour</span>
                 <input type="color" value={draft.color} onChange={(e) => edit((t) => { t.color = e.target.value; })} />
@@ -111,7 +124,16 @@ export function TeamsScreen() {
               {draft.players.map((p, i) => (
                 <li key={p.id}>
                   <span className="pos">{i + 1}</span>
-                  <input className="text" value={p.name} onChange={(e) => edit((t) => { t.players[i].name = e.target.value; })} />
+                  {/* Names can't be typed (nothing inappropriate); the dice gives a different one. */}
+                  <span className="squad-name">{p.name}</span>
+                  <button
+                    className="btn btn-sm btn-ghost squad-reroll"
+                    aria-label={`A different name for ${p.name}`}
+                    title="A different name"
+                    onClick={() => edit((t) => { t.players[i].name = randomPlayerName(t.players.map((x) => x.name)); })}
+                  >
+                    🎲
+                  </button>
                   <label className={`bowl-toggle ${p.bowler ? 'on' : ''}`} title="Designated bowler">
                     <input type="checkbox" checked={p.bowler} onChange={(e) => edit((t) => { t.players[i].bowler = e.target.checked; })} />
                     🎯
