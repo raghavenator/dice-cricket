@@ -535,3 +535,16 @@ a.title-item { box-sizing: border-box; }
   .on-crest-row { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
   .on-crest-row .on-crest-pick { flex: none; scroll-snap-align: start; }
 }
+
+/* The match type on the Finding Opponent screen, as a game-style banner. */
+.on-mode-badge {
+  display: inline-block; margin: 4px auto 6px; padding: 6px 26px; transform: skewX(-12deg);
+  background: linear-gradient(180deg, #4fc674, #23874a); border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 6px;
+  box-shadow: 0 4px 0 #0f4626, 0 8px 18px rgba(0, 0, 0, 0.4);
+}
+.on-mode-badge > span {
+  display: inline-block; transform: skewX(12deg); font-family: 'Russo One', system-ui, sans-serif; font-size: 1.25rem;
+  letter-spacing: 0.12em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.on-mode-super { background: linear-gradient(180deg, #ffd54a, #e08a12); box-shadow: 0 4px 0 #8a4b06, 0 8px 18px rgba(0, 0, 0, 0.4); }
+.on-mode-super > span { color: #3a1d00; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45); }

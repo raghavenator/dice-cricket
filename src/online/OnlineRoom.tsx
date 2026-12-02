@@ -7,7 +7,7 @@ import { LineupEditor } from './LineupEditor';
 import { OnlineMatch } from './OnlineMatch';
 import { getGuest } from './guest';
 import type { Lineup } from './lineup';
-import { isQuickMode, modeLine, modeName, squadKey } from './modes';
+import { isQuickMode, modeName, squadKey } from './modes';
 import { goHome, goQuick, goRoom, inviteLink } from './nav';
 import { recallLineup, rememberLineup } from './onlineDb';
 import type { ClientMessage, RoomView, SeatView } from './protocol';
@@ -205,7 +205,9 @@ function QuickSearching({ view }: { view: RoomView }) {
     <div className="screen on-title">
       <header className="title-head">
         <h1 className="title-logo on-title-logo">{found ? 'Opponent Found' : 'Finding Opponent'}</h1>
-        <p className="title-tagline">{view.mode === 'super' ? `${modeName(view.mode)} · ${modeLine(view.mode)}` : isQuickMode(view.mode) ? modeLine(view.mode) : `${view.overs} overs`}</p>
+        <div className={`on-mode-badge ${view.mode === 'super' ? 'on-mode-super' : ''}`}>
+          <span>{isQuickMode(view.mode) ? modeName(view.mode) : `${view.overs} overs`}</span>
+        </div>
       </header>
       <div className={`on-crest-big ${found ? '' : 'on-searching'}`}>
         <TeamCrest team={team} size={150} />
