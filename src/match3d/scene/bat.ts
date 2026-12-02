@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { addMesh, type Kit } from './kit';
 import { smooth } from './rig';
+import { playerModel } from '../look';
+import { batV2 } from './body2';
 
 const Y = new THREE.Vector3(0, 1, 0);
 
@@ -21,7 +23,8 @@ export function keyedQ(keys: [number, THREE.Quaternion][], t: number, out = new 
 
 /** A bat as one mesh: blade, back and grip merged, with the colours in the vertices (one draw call). */
 export function makeBat(kit: Kit, parent: THREE.Object3D): THREE.Group {
-  const geo = kit.memo('bat', () => {
+  // The new model's bat (playerModel.v2, lab only), built the same way: one mesh, colours in the vertices.
+  const geo = playerModel.v2 ? kit.memo('bat2', () => kit.own(batV2())) : kit.memo('bat', () => {
     const part = (src: THREE.BufferGeometry, pos: [number, number, number], scale: [number, number, number], color: number) => {
       const g = src.clone();
       g.scale(...scale);

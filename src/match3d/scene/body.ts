@@ -4,6 +4,7 @@ import { badgeGeometry } from './badges';
 import type { Kit } from './kit';
 import { playerLook, playerModel } from '../look';
 import { shadePlayer } from './playerShade';
+import { v2Parts } from './body2';
 import type { Player, PlayerLook } from './rig';
 
 /**
@@ -51,6 +52,8 @@ interface Part {
   shade?: Shade;
   /** Kit trim (playerLook.kitTrim): 1 takes the side's accent colour (scene/playerShade.ts). */
   accent?: number;
+  /** A darkening always applied (1 leaves a vertex alone), whatever playerLook.contactShadows: the new model's waistband. */
+  tint?: (p: THREE.Vector3) => number;
 }
 
 /**
@@ -310,6 +313,14 @@ function build(kit: Kit, o: PlayerLook): THREE.BufferGeometry {
   const trim = (geo: THREE.BufferGeometry, mat: number, weigh: Weigh, shade?: Shade) => parts.push({ geo, mat, color: white, weigh, shade, accent: 1 });
   const shirtWeigh: Weigh = (p) => [B.hips, B.torso, ramp(p.y, 0.97, 1.08)];
 
+  // The new player model (playerModel.v2, lab only for now): its own body, kit and gear, merged the same way.
+  if (playerModel.v2) {
+    const J = { HIP_Y, TORSO_Y, HEAD_Y, SH_X: shoulderX(), SH_Y, EL_Y, HAND_Y, HP_X, HP_Y, KN_Y, FT_Y, B: {
+      hips: B.hips, torso: B.torso, head: B.head, shL: B.shL, elL: B.elL, handL: B.handL, shR: B.shR, elR: B.elR, handR: B.handR,
+      hpL: B.hpL, knL: B.knL, ftL: B.ftL, hpR: B.hpR, knR: B.knR, ftR: B.ftR } };
+    return mergeParts(v2Parts(o, J, o.detail !== 'lite', trims), trims);
+  }
+
   // ---- torso, collar, trousers top, belt ----
   const slim = playerModel.lean;
   if (slim) {
@@ -458,6 +469,11 @@ function build(kit: Kit, o: PlayerLook): THREE.BufferGeometry {
     }
   }
 
+  return mergeParts(parts, trims);
+}
+
+/** Colours and skin weights into the vertices, then one merged geometry with a group per material. */
+function mergeParts(parts: Part[], trims: boolean): THREE.BufferGeometry {
   // Colours and skin weights into the vertices, then one merged geometry with a group per material.
   const v = new THREE.Vector3();
   const nv = new THREE.Vector3();
@@ -473,10 +489,10 @@ function build(kit: Kit, o: PlayerLook): THREE.BufferGeometry {
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(g.attributes.position, i);
       const [a, b, t] = part.weigh(v);
-      let k = 1;
+      let k = part.tint ? part.tint(v) : 1;
       if (baked) {
         nv.fromBufferAttribute(g.attributes.normal, i);
-        k = Math.max(0.45, (part.shade ? part.shade(v, nv) : 1) * ground(v));
+        k = Math.max(0.45, k * (part.shade ? part.shade(v, nv) : 1) * ground(v));
       }
       col.set([part.color.r * k, part.color.g * k, part.color.b * k], i * 3);
       si.set([a, b, 0, 0], i * 4);
@@ -552,13 +568,13 @@ export function makeRiggedPlayer(kit: Kit, parent: THREE.Object3D, o: PlayerLook
       kit.memo('plate', () => kit.own(new THREE.PlaneGeometry(0.22, 0.22))),
       kit.own(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.8 })),
     );
-    numberPlate.position.set(0, 0.33, -0.137);
+    numberPlate.position.set(0, 0.33, playerModel.v2 ? -0.124 : -0.137);
     numberPlate.rotation.y = Math.PI;
     numberPlate.visible = false;
     torso.add(numberPlate);
   }
 
-  if (o.badge) {
+  if (o.badge && !playerModel.v2) {
     // Die and team crest on the chest; they ride on the torso like the number on the back.
     const badges = new THREE.Mesh(badgeGeometry(kit), o.badge);
     badges.name = 'badges';

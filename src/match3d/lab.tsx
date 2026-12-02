@@ -81,6 +81,9 @@ function Lab() {
   // The lean build (on by default; ?bulky turns it off from the address bar to compare).
   const [lean, setLean] = useState(() => !new URLSearchParams(location.search).has('bulky'));
   playerModel.lean = lean;
+  // The new player model (lab only: off in both games). On here by default; ?v1 shows the current one.
+  const [v2, setV2] = useState(() => !new URLSearchParams(location.search).has('v1'));
+  playerModel.v2 = v2;
   // The marks painted on the grass (on by default; ?plain turns them off from the address bar).
   const [dice, setDice] = useState(() => !new URLSearchParams(location.search).has('plain'));
   fieldLook.dieMarks = dice;
@@ -117,7 +120,7 @@ function Lab() {
   return (
     <div className="screen" style={{ maxWidth: 1100 }}>
       <h2>3D clip lab</h2>
-      <MatchStage key={`${rigged ? 'rigged' : 'capsule'}-${dice ? 'dice' : 'plain'}-${badges ? 'badges' : ''}-${lean ? 'lean' : ''}-${rim ? 'rim' : ''}-${contact ? 'contact' : ''}-${trim ? 'trim' : ''}-${outward ? 'out' : ''}-${detail ? 'detail' : ''}-${faces ? 'faces' : ''}`} delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
+      <MatchStage key={`${v2 ? 'v2' : 'v1'}-${rigged ? 'rigged' : 'capsule'}-${dice ? 'dice' : 'plain'}-${badges ? 'badges' : ''}-${lean ? 'lean' : ''}-${rim ? 'rim' : ''}-${contact ? 'contact' : ''}-${trim ? 'trim' : ''}-${outward ? 'out' : ''}-${detail ? 'detail' : ''}-${faces ? 'faces' : ''}`} delivery={d} kits={kits} onSkip={() => d && setD({ ...d, skipped: true })} onInfo={setInfo} />
       <div className="sim-row" style={{ marginTop: 10 }}>
         {CASES.map((c) => (
           <button key={c.label} className="btn btn-sm" onClick={() => play(c.o)}>{c.label}</button>
@@ -134,6 +137,7 @@ function Lab() {
         <label className="small">Aim{' '}
           <select value={aimAt} onChange={(e) => setAimAt(e.target.value as OffShot | 'seed')}>{AIMS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select>
         </label>
+        <label className="small"><input type="checkbox" checked={v2} onChange={(e) => setV2(e.target.checked)} /> New player model (lab only)</label>
         <label className="small"><input type="checkbox" checked={rim} onChange={(e) => setRim(e.target.checked)} /> Rim light (new)</label>
         <label className="small"><input type="checkbox" checked={contact} onChange={(e) => setContact(e.target.checked)} /> Contact shadows (new)</label>
         <label className="small"><input type="checkbox" checked={outward} onChange={(e) => setOutward(e.target.checked)} /> Torso right way out (fix)</label>

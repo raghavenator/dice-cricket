@@ -11,6 +11,12 @@ export const playerModel = {
    * and wider, squarer shoulders so the arms sit on them (scene/body.ts). The lab can switch back to compare.
    */
   lean: true,
+  /**
+   * The new player model (scene/body2.ts): a one-piece trouser top and loose legs, a flatter chest and sloping
+   * shoulders, new faces, caps and helmets, reference-style pads, padded mitts and a new bat, with the hands put
+   * on the handle in the batter's clips. Lab only for now: off in both games, and the lab turns it on.
+   */
+  v2: false,
 };
 
 /**

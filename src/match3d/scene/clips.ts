@@ -4,7 +4,8 @@ import type { DeliveryPlan } from '../plan';
 import { CLIP, RESULT } from '../timing';
 import { keyedQ, qToe, setBat } from './bat';
 import type { Cast } from './cast';
-import { battingLook } from '../look';
+import { battingLook, playerModel } from '../look';
+import { handsOnHandle } from './reach';
 import {
   P_OFF_CONTACT, P_OFF_HOLD, P_BF_LOAD, P_COVER_CONTACT, P_COVER_FINISH, P_COVER_THROUGH, P_CUT_THROUGH, P_DRIVE_THROUGH, P_LATE_THROUGH, P_CUT_CONTACT, P_CUT_FINISH, P_FF_CONTACT, P_FF_STRIDE, P_LATE_CONTACT, P_LATE_FINISH,
   P_STRAIGHT_FINISH, P_TRIGGER,
@@ -311,6 +312,11 @@ function strikerAt(c: Cast, plan: DeliveryPlan | null, t: number) {
   keyedQ(bats, t, q);
   if (carry > 0) q.slerp(Q_CARRY, carry);
   const up = setBat(c.strikerBat, grip, q);
+  // The new model (lab only): his mitts onto the handle, easing off as he lets the bat hang after the ball.
+  if (playerModel.v2 && playerModel.rigged) {
+    handsOnHandle(P, grip, up, 1 - carry);
+    P.root.updateMatrixWorld(true);
+  }
   sweetSpot.copy(c.strikerBat.position).addScaledVector(up, 0.2);
 }
 
